@@ -91,15 +91,17 @@
 
 /* Native <dialog> Modal Standard (Modern Web Guidance) */
 .cui-native-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   box-sizing: border-box;
   border: 1px solid var(--cui-border);
   border-radius: var(--cui-radius-lg);
   background: var(--cui-surface);
   padding: 22px 24px;
-  width: min(460px, calc(100vw - 32px));
-  max-width: calc(100vw - 32px);
-  max-height: calc(100dvh - 32px);
-  margin: auto;
+  width: min(440px, calc(100dvw - 48px));
+  max-width: calc(100dvw - 48px);
+  max-height: calc(100dvh - 48px);
   overflow-y: auto;
   overscroll-behavior: contain;
   box-shadow: var(--cui-shadow-modal);
