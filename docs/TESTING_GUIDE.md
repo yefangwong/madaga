@@ -81,6 +81,6 @@ export CSP_DB_PASSWORD="<your_local_db_password>"
 ---
 
 ## 5. 相關技術文件
-- [TEST_PLAN.md](./TEST_PLAN.md) — 測試計畫與覆蓋率標準
-- [CSP_DEVELOPER_MANUAL.md](./CSP_DEVELOPER_MANUAL.md) — Cornelius CSP 開發手冊與密碼安全 SOP
-- [../PATCH_PLAN.md](../PATCH_PLAN.md) — Phase 0～9 安全治理與功能工單主計畫
+- [ADR-001-CorneliusUI-Design-System.md](./ADR-001-CorneliusUI-Design-System.md) — CorneliusUI 設計系統與微交互決策
+- [ARCH-001-NL2SQL-Compiler-Philosophy.md](./ARCH-001-NL2SQL-Compiler-Philosophy.md) — NL2SQL 編譯器架構哲學
+- [ARCH-002-NL2SQL-RSI-Tree.md](./ARCH-002-NL2SQL-RSI-Tree.md) — NL2SQL 探索決策樹
