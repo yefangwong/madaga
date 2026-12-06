@@ -14,6 +14,14 @@ PORT_OVERRIDE="$3"
 SSL_KEYSTORE="$4"
 SSL_PASSWORD="$5"
 
+# Azure Pipelines CD 預設會傳入 'none'，正規化為空字串避免誤啟 443 SSL
+if [ "$SSL_KEYSTORE" = "none" ]; then
+    SSL_KEYSTORE=""
+fi
+if [ "$SSL_PASSWORD" = "none" ]; then
+    SSL_PASSWORD=""
+fi
+
 if [ -z "$ENV" ] || [ -z "$WAR_PATH" ]; then
     echo "Usage: $0 <env: dev|sit|uat|prod> <war_path> [port_override] [ssl_keystore] [ssl_password]"
     exit 1
