@@ -71,7 +71,7 @@ echo "Checking for running processes on port $PORT..."
 # 尋找佔用該連接埠的 PID (相容 macOS / Linux)
 PID=""
 if command -v lsof >/dev/null 2>&1; then
-    PID=$(lsof -t -i:$PORT || true)
+    PID=$(lsof -t -nP -iTCP:$PORT -sTCP:LISTEN || true)
 fi
 
 # 如果找不到，再透過 ps 尋找相同 Profile 的 Java 進程
