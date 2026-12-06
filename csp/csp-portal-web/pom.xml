@@ -29,8 +29,7 @@ date         item                                              author
         <jwt.version>3.10.1</jwt.version>
         <spring-boot-admin.version>2.2.2</spring-boot-admin.version>
         <netty.version>4.1.100.Final</netty.version><!-- Fix CVE-2023-4586(7.4), CVE-2023-44487(7.5) -->
-        <jackson.version>2.16.0-SNAPSHOT</jackson.version><!-- Fix
-        CVE-2023-35116 -->
+        <!-- jackson.version inherited from parent csp/pom.xml (BRD-CSP-SEC-006 Task 0.1) -->
     </properties>
     <build>
         <plugins>
@@ -789,7 +788,7 @@ date         item                                              author
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-annotations</artifactId>
-            <version>${jackson.version}</version>
+            <version>${jackson.annotations.version}</version>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

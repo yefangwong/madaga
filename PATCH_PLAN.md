@@ -34,12 +34,12 @@
 ## 🛠️ 全量工單任務拆解 (Detailed Task Breakdown)
 
 ### 🛡️ Phase 0: 基礎依賴資安弱點治理與基線修訂 (BRD-CSP-SEC-006)
-- [ ] **Task 0.1: 父層 POM Tomcat 與 Jackson 安全版本躍升 (Safe Patching)**
-  - 在 `csp/pom.xml` 將 `<tomcat.version>10.1.16</tomcat.version>` 升級為 `10.1.34`（消滅 33 項 Tomcat CVE）。
-  - 將 `<jackson.version>2.16.0-SNAPSHOT</jackson.version>` 升級為官方正式版 `2.16.2` 或 `2.17.2`（修復反序列化繞過）。
-  - 驗證 `mvn clean test` 通過，零 API 破壞性變更。
-- [ ] **Task 0.2: 歷史無用依賴清理與 Tiles 隔離**
-  - 自根目錄 `csp/pom.xml` 之 `<dependencyManagement>` 移除未使用之 `commons-fileupload`。
+- [x] **Task 0.1: 父層 POM Tomcat 與 Jackson 安全版本躍升 (Safe Patching)** *(2026-12-06 完成)*
+  - 在 `csp/pom.xml` 將 `<tomcat.version>10.1.16</tomcat.version>` 升級為最新安全版 **`10.1.62`**（同步鎖定 `tomcat-embed-core` / `tomcat-embed-el` / `tomcat-embed-websocket`，消滅 33+ 項 Tomcat CVE）。
+  - 將 `<jackson.version>2.16.0-SNAPSHOT</jackson.version>` 升級為官方 LTS 版 **`2.21.9`**（搭配 `jackson-annotations:2.21`），修復 2026 PTV 反序列化繞過（CVE-2026-54512/54513/110879）與 `maxNumberLength` DoS；同步移除 `csp/pom.xml` 舊版 SNAPSHOT `install-file` 與 `csp-portal-web/pom.xml` 重複覆寫。
+  - 驗證 `mvn clean test` 全量 17/17 模組通過（54.6s），零 API 破壞性變更。
+- [x] **Task 0.2: 歷史無用依賴清理與 Tiles 隔離** *(2026-12-06 完成)*
+  - 經實體原始碼探針確認整個 `csp/` 零引用，已自根目錄 `csp/pom.xml` 之 `<dependencyManagement>` 移除未使用之 `commons-fileupload`。
   - 保留 `csp-webframeworx-web` 之 `tiles` 依賴以防編譯錯誤，並透過 PatchVerify 註解標記為不可達 (Unreachable)。
 - [ ] **Task 0.3: 前端 Axios 原型污染與 SSRF 修復**
   - 在 `csc/nlp2sql-app/` 執行 `npm update axios` 至 `1.7.4+`。
