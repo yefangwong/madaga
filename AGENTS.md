@@ -13,17 +13,17 @@ Your mission is to maintain high-signal, enterprise-grade, clean-room software a
   - **嚴禁**在 BL 內部使用 `@Autowired`、`@Component` 或依賴任何 Spring 容器套件。
   - BL 遵循標準 5 大工序：`extract` ➔ `check` ➔ `executeBusiness` ➔ `assemble` ➔ `wrapResult`。
 
-### 1.2 開源智財安全與潔淨命名矩陣 (Mandatory Clean-Room Terms)
-本專案為開源專案（Apache 2.0 授權），必須嚴格落實潔淨室設計。**嚴禁使用客戶端或私有原廠代碼與匈牙利命名**，強制全面採納以下開源標準命名：
-- ❌ `PubSubmit` ➡️ **`TxSubmitter`**（集中事務提交引擎）
-- ❌ `MMap` ➡️ **`UnitOfWork`**（記憶體變更收集袋）
-- ❌ `VData` ➡️ **`DataPipeline`**（資料流管道容器）
-- ❌ `ExeSQL` ➡️ **`ISqlExecutor`** / **`NativeSqlExecutor`**（SQL 參數綁定執行器）
-- ❌ `SSRS` ➡️ **`DataRecordSet`**（SQL 二維結果集）
-- ❌ `*Schema` ➡️ **`BaseEntity`**（持久化實體基類）
-- ❌ `*SchemaSet` ➡️ **`PageResult<T>`** / **`EntitySet<T>`**（分頁與實體集合）
-- ❌ `cOperate` ➡️ **`actionCode`**（標準操作代碼）
-- ❌ `CError / mErrors` ➡️ **`AppError / AppErrors`**（診斷錯誤收集器）
+### 1.2 開源標準命名規範 (Standard Open-Source Terms)
+本專案採用 Apache 2.0 開源授權，全量統一採納以下標準領域命名（禁止使用非標準簡寫與匈牙利命名法前綴）：
+- **`TxSubmitter`**（集中事務提交引擎）
+- **`UnitOfWork`**（記憶體變更收集袋，Martin Fowler PoEAA 標準名）
+- **`DataPipeline`**（資料流管道容器）
+- **`ISqlExecutor`** / **`NativeSqlExecutor`**（SQL 參數綁定執行器）
+- **`DataRecordSet`**（SQL 二維結果集）
+- **`BaseEntity`**（持久化實體基類）
+- **`PageResult<T>`** / **`EntitySet<T>`**（分頁與實體集合）
+- **`actionCode`**（標準操作代碼）
+- **`AppError / AppErrors`**（診斷錯誤收集器）
 
 ---
 

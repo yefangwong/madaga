@@ -243,7 +243,7 @@ public class UserDeleteBL extends BaseBL<String, Boolean> {
 }
 ```
 
-#### 寫法 3：萬能管道 `DataPipeline` (適合多物件組合 - 復刻 Lisbon `VData` 體感)
+#### 寫法 3：萬能管道 `DataPipeline` (適合多物件動態組合傳遞)
 ```java
 // REQ  = DataPipeline (萬能容器，內裝多種 Schema / VO 物件)
 // RESP = Object

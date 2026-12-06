@@ -7,7 +7,7 @@
 * **目標 JDK / Maven**: JDK 17+ 基準，相容 `madaga/csp/pom.xml` 15 模組架構。
 * **潔淨代碼 (Clean Room) 鐵律**:
   1. 100% 使用原創潔淨命名 (`ApiResult`, `PageResult`, `AppError`, `AppErrors`, `DataPipeline`, `GlobalContext`, `ISqlExecutor`, `NativeSqlExecutor`, `DataRecordSet`, `BaseBL`, `BaseEntity`)。
-  2. 嚴禁任何舊系統關鍵字、舊預留字與匈牙利命名法前綴 (`actionCode` 取代 `cOperate`)。
+  2. 嚴禁使用非標準舊式簡寫與匈牙利命名法前綴（操作代碼統一使用 `actionCode`）。
   3. 支援 `new BL()` / `new DAO()` 手動實例化，100% 確保線程安全與零共享狀態。
 
 ### 🛡️ 1.1 平台資產 (Madaga CSP) 與 專屬業務 (PatchVerify) 完全切割原則

@@ -284,7 +284,7 @@ public class UserDeleteBL extends BaseBL<String, Boolean> {
 }
 ```
 
-#### 寫法 3：萬能管道 `DataPipeline` (適合多物件組合 - 復刻 Lisbon `VData` 體感)
+#### 寫法 3：萬能管道 `DataPipeline` (適合多物件動態組合傳遞)
 ```java
 // REQ  = DataPipeline (萬能容器，內裝多種 Schema / VO 物件)
 // RESP = Object
@@ -579,7 +579,7 @@ Cornelius 入口模組 `csp-portal-web` 採用 Spring Security 6 作為底層安
 1. **去 Spring 污染與填空式開發 (Zero-Spring Pollution in BL)**：
    業務邏輯單元 `BaseBL<REQ, RESP>` 必須為 **100% 純 Java POJO**，嚴禁在 BL 內部使用 `@Autowired` 或引入 Spring 容器套件。
 2. **開源潔淨室命名準則 (脫敏鐵律)**：
-   - 專案為開源專案，**嚴禁使用客戶原廠私有名稱**（嚴禁寫原廠系統代號，統稱 **Lisbon 模式**；嚴禁提及外部特定商業廠商）。
+   - 專案為開源專案，**嚴格遵循潔淨室開源命名原則**，統一採用標準領域術語，不引用任何外部商業廠商或非公開系統代號。
    - 全面強制採用開源標準命名：
      * `TxSubmitter`：集中資料庫交易提交引擎（取代私有提交器）。
      * `UnitOfWork`：記憶體變更收集袋（取代私有 Map / 容器）。

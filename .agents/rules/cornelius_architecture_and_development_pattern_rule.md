@@ -13,20 +13,20 @@
 
 ---
 
-### 2. 開源智財安全與潔淨室命名鐵律 (Clean-Room Naming Matrix)
-專案為開源專案（Apache 2.0 授權），必須嚴格落實潔淨室設計（Clean-Room Reverse Engineering）。**嚴禁使用任何客戶端或原廠之私有名稱與匈牙利前綴**，全量強制採納以下標準開源命名：
+### 2. 開源標準命名規範 (Open-Source Standard Naming)
+本專案採用 Apache 2.0 開源授權，全量統一採納以下標準領域命名（禁止使用任何非標準簡寫或匈牙利前綴）：
 
-| 嚴禁使用之私有名稱 | 開源標準潔淨命名 (Mandatory Open Source Terms) | 職責與定位 |
-| :--- | :--- | :--- |
-| ❌ `PubSubmit` | ➡️ **`TxSubmitter`** 或 **`BatchSubmitter`** | 原子性集中提交引擎 (Unit of Work 執行器) |
-| ❌ `MMap` | ➡️ **`UnitOfWork`** | 記憶體變更收集袋 (Martin Fowler PoEAA 標準名) |
-| ❌ `VData` | ➡️ **`DataPipeline`** | 萬能參數資料流管道容器 (`common.context`) |
-| ❌ `ExeSQL` | ➡️ **`ISqlExecutor`** / **`NativeSqlExecutor`** | JDBC 參數綁定執行器 (`common.db`) |
-| ❌ `SSRS` | ➡️ **`DataRecordSet`** | 輕量 SQL 二維結果集封裝 (`common.db`) |
-| ❌ `*Schema` | ➡️ **`BaseEntity`** | 物件導向持久化實體基類 (`common.entity`) |
-| ❌ `*SchemaSet` | ➡️ **`EntitySet<T>`** / **`PageResult<T>`** | 強型別實體集合載體 (`common.api`) |
-| ❌ `cOperate` | ➡️ **`actionCode`** | 標準業務操作代碼字串 |
-| ❌ `CError` / `mErrors` | ➡️ **`AppError` / `AppErrors`** | Fluent 鏈式全域診斷容器 (`common.error`) |
+| 開源標準命名 (Standard Terms) | 職責與定位 |
+| :--- | :--- |
+| **`TxSubmitter`** / **`BatchSubmitter`** | 原子性集中提交引擎 (Unit of Work 執行器) |
+| **`UnitOfWork`** | 記憶體變更收集袋 (Martin Fowler PoEAA 標準名) |
+| **`DataPipeline`** | 通用參數資料流管道容器 (`common.context`) |
+| **`ISqlExecutor`** / **`NativeSqlExecutor`** | JDBC 參數綁定執行器 (`common.db`) |
+| **`DataRecordSet`** | 輕量 SQL 二維結果集封裝 (`common.db`) |
+| **`BaseEntity`** | 物件導向持久化實體基類 (`common.entity`) |
+| **`EntitySet<T>`** / **`PageResult<T>`** | 強型別實體集合與分頁載體 (`common.api`) |
+| **`actionCode`** | 標準業務操作代碼字串 |
+| **`AppError` / `AppErrors`** | Fluent 鏈式全域診斷容器 (`common.error`) |
 
 ---
 
