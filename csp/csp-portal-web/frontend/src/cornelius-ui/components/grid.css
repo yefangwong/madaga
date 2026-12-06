@@ -5,6 +5,11 @@
   display: grid;
   gap: 16px;
   width: 100%;
+  box-sizing: border-box;
+}
+
+.cui-grid > * {
+  min-width: 0;
 }
 
 .cui-grid-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
@@ -16,7 +21,7 @@
 
 /* Responsive Auto-Fit Grid */
 .cui-grid-auto-fit {
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
 
 /* Gap Modifiers */

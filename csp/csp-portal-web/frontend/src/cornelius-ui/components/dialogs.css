@@ -4,6 +4,7 @@
 .cui-dialog-overlay {
   position: fixed;
   inset: 0;
+  box-sizing: border-box;
   background-color: rgba(26, 43, 30, 0.45);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -23,12 +24,15 @@
 }
 
 .cui-dialog-modal {
+  box-sizing: border-box;
   background: var(--cui-surface);
   border-radius: var(--cui-radius-lg);
   box-shadow: var(--cui-shadow-modal);
   width: 100%;
   max-width: 520px;
-  overflow: hidden;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   transform: scale(0.95) translateY(10px);
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -83,4 +87,34 @@
   justify-content: flex-end;
   gap: 12px;
   border-top: 1px solid var(--cui-border);
+}
+
+/* Native <dialog> Modal Standard (Modern Web Guidance) */
+.cui-native-dialog {
+  box-sizing: border-box;
+  border: 1px solid var(--cui-border);
+  border-radius: var(--cui-radius-lg);
+  background: var(--cui-surface);
+  padding: 22px 24px;
+  width: min(460px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--cui-shadow-modal);
+  font-family: var(--cui-font-base);
+}
+
+.cui-native-dialog::backdrop {
+  background: rgba(30, 29, 27, 0.45);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 520px) {
+  .cui-native-dialog {
+    padding: 18px 16px;
+  }
 }
