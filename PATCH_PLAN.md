@@ -41,9 +41,10 @@
 - [x] **Task 0.2: 歷史無用依賴清理與 Tiles 隔離** *(2026-12-06 完成)*
   - 經實體原始碼探針確認整個 `csp/` 零引用，已自根目錄 `csp/pom.xml` 之 `<dependencyManagement>` 移除未使用之 `commons-fileupload`。
   - 保留 `csp-webframeworx-web` 之 `tiles` 依賴以防編譯錯誤，並透過 PatchVerify 註解標記為不可達 (Unreachable)。
-- [ ] **Task 0.3: 前端 Axios 原型污染與 SSRF 修復**
-  - 在 `csc/nlp2sql-app/` 執行 `npm update axios` 至 `1.7.4+`。
-  - 驗證前端打包 `npm run build` 與 API 請求正常。
+- [x] **Task 0.3: 前端 Node.js 與依賴弱點清零（原 `csc/nlp2sql-app` 已於 `d3be525` 演進為 `csp-portal-web-ui`）** *(2026-12-06 完成)*
+  - 在 `csp/csp-portal-web-ui/frontend` 執行 `npm audit fix`，修復 `follow-redirects` 認證標頭洩漏（High）與 `vite 8.3.2` 弱點（`0 vulnerabilities`）。
+  - 在 `csp/csp-portal-web/frontend` 升級 `vite` 至 `8.4.1`，消除 `esbuild` / `source-map-js` 告警（`0 vulnerabilities`），並實證比對 `static/dist/` 7 項產物路徑 100% 一致。
+  - 將 `csp-portal-web/pom.xml` 與 `csp-portal-web-ui/pom.xml` 的 `frontend-maven-plugin` 自 EOL 的 `Node v20.19.0` 升級至 **`Node v22.23.5` LTS**（`npm 10.9.2`），消除 Quasar `EBADENGINE` 警告並通過全模組 `mvn clean test`（17/17 SUCCESS）。
 - [ ] **Task 0.4: 全量回歸測試與 Dependabot 告警清點**
   - 執行後端全量單元測試，比對 GitHub Dependabot 告警消除率 $\ge 75\%$。
 - [ ] **Task 0.5: Gitleaks 憑證掃描門禁與敏感資訊洩漏治理 (待研議)**

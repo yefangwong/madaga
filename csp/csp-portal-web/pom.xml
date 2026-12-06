@@ -68,8 +68,8 @@ date         item                                              author
                 <version>1.11.2</version>
                 <configuration>
                     <workingDirectory>frontend</workingDirectory>
-                    <nodeVersion>v20.19.0</nodeVersion>
-                    <npmVersion>10.1.0</npmVersion>
+                    <nodeVersion>v22.23.5</nodeVersion>
+                    <npmVersion>10.9.2</npmVersion>
                 </configuration>
                 <executions>
                     <execution>
