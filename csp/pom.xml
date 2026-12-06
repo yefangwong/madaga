@@ -38,10 +38,10 @@
 	    <springframework.version>6.0.21</springframework.version><!-- Fix CVE-2023-34053, CVE-2024-22259, CVE-2024-38820 -->
 		<springframework.security.version>6.1.7</springframework.security.version><!-- Fix CVE-2023-34035(9.1), CVE-2023-34034(9.1) -->
 		<spring-boot.version>3.1.6</spring-boot.version><!-- Fix CVE-2023-20873(9.8), CVE-2023-20883(7.5), CVE-2023-34055 -->
-		<tomcat.version>10.1.16</tomcat.version><!-- Fix CVE-2023-44487(7.5), CVE-2023-42795(5.3), CVE-2023-41080(6.1),
-		CVE-2023-45648(5.3)、CVE-2023-46589(7.5) -->
+		<tomcat.version>10.1.62</tomcat.version><!-- Fix 33+ Tomcat CVEs (Partial PUT RCE, HTTP/2, Auth Bypass, Smuggling) -->
         <logback.version>1.5.18</logback.version><!-- Fix CVE-2021-42250、 CVE-2024-12798 -->
-		<jackson.version>2.16.0-SNAPSHOT</jackson.version>
+		<jackson.version>2.21.9</jackson.version><!-- LTS: Fix PTV bypass (CVE-2026-54512/54513/110879) & maxNumberLength DoS -->
+		<jackson.annotations.version>2.21</jackson.annotations.version>
 		<mybatis.version>3.5.13</mybatis.version><!-- Fix CVE-2020-26945(8.1), CVE-2023-25330(9.8)-->
 		<okhttp.fixcve.1.version>4.10.0-CSP</okhttp.fixcve.1.version><!-- Fix CVE 2021-0341 -->
         <okhttp.version>4.10.0</okhttp.version>
@@ -255,54 +255,12 @@
 					<encoding>UTF-8</encoding>
 				</configuration>
 			</plugin>
-            <!-- Fix CVE-2023-35116 Begin -->
+            <!-- Local custom/patched dependency installs -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-install-plugin</artifactId>
                 <version>3.1.1</version>
                 <executions>
-                    <execution>
-                        <id>install-CVE-2023-35116-fix-1</id>
-                        <phase>install</phase>
-                        <goals>
-                            <goal>install-file</goal>
-                        </goals>
-                        <configuration>
-                            <file>${csp.basedir}/dependencies/jackson-databind-2.16.0-SNAPSHOT.jar</file>
-                            <groupId>com.fasterxml.jackson.core</groupId>
-                            <artifactId>jackson-databind</artifactId>
-                            <version>2.16.0-SNAPSHOT</version>
-                            <packaging>jar</packaging>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>install-CVE-2023-35116-fix-2</id>
-                        <phase>install</phase>
-                        <goals>
-                            <goal>install-file</goal>
-                        </goals>
-                        <configuration>
-                            <file>${csp.basedir}/dependencies/jackson-core-2.16.0-SNAPSHOT.jar</file>
-                            <groupId>com.fasterxml.jackson.core</groupId>
-                            <artifactId>jackson-core</artifactId>
-                            <version>2.16.0-SNAPSHOT</version>
-                            <packaging>jar</packaging>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>install-CVE-2023-35116-fix-3</id>
-                        <phase>install</phase>
-                        <goals>
-                            <goal>install-file</goal>
-                        </goals>
-                        <configuration>
-                            <file>${csp.basedir}/dependencies/jackson-annotations-2.16.0-SNAPSHOT.jar</file>
-                            <groupId>com.fasterxml.jackson.core</groupId>
-                            <artifactId>jackson-annotations</artifactId>
-                            <version>2.16.0-SNAPSHOT</version>
-                            <packaging>jar</packaging>
-                        </configuration>
-                    </execution>
                     <execution>
                         <id>install-CVE-2021-0341-fix-4</id>
                         <phase>install</phase>
@@ -389,6 +347,16 @@
 				<artifactId>tomcat-embed-core</artifactId>
 				<version>${tomcat.version}</version>
 			</dependency>
+			<dependency>
+				<groupId>org.apache.tomcat.embed</groupId>
+				<artifactId>tomcat-embed-el</artifactId>
+				<version>${tomcat.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.tomcat.embed</groupId>
+				<artifactId>tomcat-embed-websocket</artifactId>
+				<version>${tomcat.version}</version>
+			</dependency>
 			<!-- Fix Fix CVE-2023-44487(7.5), CVE-2023-42795(5.3), CVE-2023-41080(6.1), CVE-2023-45648(5.3) End -->
 			<!--General -->
 			<dependency>
@@ -430,15 +398,7 @@
 				<version>2.17.0</version>
 			</dependency>
 			<!-- Fix CVE-2021-29425(4.8) End -->
-			<!-- Fix GitHib Security Alert #55
-			Apache Commons FileUpload denial of service vulnerability begin
-			-->
-			<dependency>
-				<groupId>commons-fileupload</groupId>
-				<artifactId>commons-fileupload</artifactId>
-				<version>1.5</version>
-			</dependency>
-			<!-- Fix GitHib Security Alert #55 end -->
+			<!-- Removed unused commons-fileupload (BRD-CSP-SEC-006 Task 0.2: zero Java references in csp/) -->
 			<dependency>
 				<groupId>commons-logging</groupId>
 				<artifactId>commons-logging</artifactId>
@@ -505,7 +465,7 @@
 			<dependency>
 				<groupId>com.fasterxml.jackson.core</groupId>
 				<artifactId>jackson-annotations</artifactId>
-				<version>${jackson.version}</version>
+				<version>${jackson.annotations.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>com.fasterxml.jackson.core</groupId>
