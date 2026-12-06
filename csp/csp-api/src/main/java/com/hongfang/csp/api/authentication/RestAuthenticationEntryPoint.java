@@ -62,7 +62,7 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
 			// match this (key and ??) in CSP security DB
 			// if NG
-			String registeredAPIKey = "6201eb4dccc956cc4fa3a78dca0c2888177ec52efd48f125df214f046eb43138";
+			String registeredAPIKey = System.getenv("CSP_API_KEY");
 			String registeredAPIKeyToken = registeredAPIKey + ":";
 			if (!clientAPIKeyToken.equals(registeredAPIKeyToken))
 				response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");

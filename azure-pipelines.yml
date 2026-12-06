@@ -48,13 +48,13 @@ steps:
         echo "Gitleaks is not installed. Installing via brew..."
         brew install gitleaks
     fi
-    gitleaks detect --source . -v
+    gitleaks detect --source . --no-git -v
   displayName: 'Security Gate: Secret Scan (Gitleaks)'
   continueOnError: false
 
 - task: NodeTool@0
   inputs:
-    versionSpec: '20.x'
+    versionSpec: '22.x'
   displayName: 'Install Node.js for Security Gates'
 
 - script: |

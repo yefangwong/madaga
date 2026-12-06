@@ -16,7 +16,7 @@ public class V1OcheckinTest {
 		String apiSite = "54.251.104.102:8080"; //SIT
 
 		try {
-			Environment.configure(apiSite, "6201eb4dccc956cc4fa3a78dca0c2888177ec52efd48f125df214f046eb43138");
+			Environment.configure(apiSite, System.getenv("CSP_TEST_API_KEY"));
 			
 			// Case 1:Test user login
 			User user = new User();
