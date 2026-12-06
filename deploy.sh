@@ -14,6 +14,14 @@ PORT_OVERRIDE="$3"
 SSL_KEYSTORE="$4"
 SSL_PASSWORD="$5"
 
+# Azure Pipelines CD 預設會傳入 'none'，正規化為空字串避免誤啟 443 SSL
+if [ "$SSL_KEYSTORE" = "none" ]; then
+    SSL_KEYSTORE=""
+fi
+if [ "$SSL_PASSWORD" = "none" ]; then
+    SSL_PASSWORD=""
+fi
+
 if [ -z "$ENV" ] || [ -z "$WAR_PATH" ]; then
     echo "Usage: $0 <env: dev|sit|uat|prod> <war_path> [port_override] [ssl_keystore] [ssl_password]"
     exit 1
@@ -36,11 +44,11 @@ case "$ENV" in
         PORT=8083
         ;;
     prod)
-        # 若有設定 SSL 憑證，預設走 443；否則走 80 (或 8081 反向代理)
+        # 若有設定 SSL 憑證，預設走 443；否則走 8081 (對齊 nginx-prod.conf 反向代理)
         if [ ! -z "$SSL_KEYSTORE" ]; then
             PORT=443
         else
-            PORT=80
+            PORT=8081
         fi
         ;;
     *)
@@ -71,7 +79,7 @@ echo "Checking for running processes on port $PORT..."
 # 尋找佔用該連接埠的 PID (相容 macOS / Linux)
 PID=""
 if command -v lsof >/dev/null 2>&1; then
-    PID=$(lsof -t -i:$PORT || true)
+    PID=$(lsof -t -nP -iTCP:$PORT -sTCP:LISTEN || true)
 fi
 
 # 如果找不到，再透過 ps 尋找相同 Profile 的 Java 進程
