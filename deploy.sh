@@ -36,11 +36,11 @@ case "$ENV" in
         PORT=8083
         ;;
     prod)
-        # 若有設定 SSL 憑證，預設走 443；否則走 80 (或 8081 反向代理)
+        # 若有設定 SSL 憑證，預設走 443；否則走 8081 (對齊 nginx-prod.conf 反向代理)
         if [ ! -z "$SSL_KEYSTORE" ]; then
             PORT=443
         else
-            PORT=80
+            PORT=8081
         fi
         ;;
     *)
