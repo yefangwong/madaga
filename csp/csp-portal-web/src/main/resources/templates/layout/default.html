@@ -31,7 +31,7 @@
     <!-- End Google Tag Manager -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>HongFang Portal</title>
+    <title>Cornelius Text-to-SQL</title>
     <!-- LiveReload 自動熱重載腳本 (Safari / Chrome 免安裝擴充通用) -->
     <script src="http://localhost:35729/livereload.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.0/dist/jquery.min.js" crossorigin="anonymous"></script>
@@ -97,7 +97,13 @@
 
                 // Check if the link's path matches the current URL path
                 if (linkPath === currentPath) {
-                    $(this).addClass('active'); // Add a class chat mark the link as active
+                    $(this).addClass('active'); // Add a class that marks the link as active
+                    var parentCollapse = $(this).closest('.collapse');
+                    if (parentCollapse.length) {
+                        parentCollapse.addClass('show');
+                        var toggleTrigger = $('[data-bs-target="#' + parentCollapse.attr('id') + '"]');
+                        toggleTrigger.attr('aria-expanded', 'true').removeClass('collapsed');
+                    }
                 }
             });
         });
@@ -109,7 +115,7 @@
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
     <header class="navbar navbar-dark sticky-top bg-dark flex-md-nowrap p-0 shadow">
-        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-0 px-md-3" href="#">HongFang Portal</a>
+        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-0 px-md-3" href="/dashboard/index">Cornelius Text-to-SQL</a>
         <button class="navbar-toggler d-md-none collapsed" type="button" data-bs-toggle="collapse"
             data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false"
             aria-label="Toggle navigation">
@@ -118,7 +124,9 @@
         <input class="form-control form-control-dark w-100 d-none d-md-block" type="text" placeholder="搜尋" aria-label="搜尋">
         <div class="navbar-nav d-none d-md-block">
             <div class="nav-item text-nowrap">
-                <a class="nav-link px-3" href="/index">登出</a>
+                <form th:action="@{/auth/signOut}" method="post" class="m-0">
+                    <button type="submit" class="nav-link px-3 btn btn-link border-0 bg-transparent">登出</button>
+                </form>
             </div>
         </div>
     </header>
@@ -140,6 +148,18 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link" href="/manage/semantic/workbench">
+                                <span data-feather="database"></span>
+                                語意萃取工作台
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/manage/semantic/ontology">
+                                <span data-feather="share-2"></span>
+                                企業知識萃取
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" href="/manage/emp/show">
                                 <span data-feather="user"></span>
                                 員工管理
@@ -151,16 +171,55 @@
                                 部門管理
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex justify-content-between align-items-center collapsed"
+                               data-bs-toggle="collapse"
+                               data-bs-target="#rbacSubmenu"
+                               href="#rbacSubmenu"
+                               role="button"
+                               aria-expanded="false"
+                               aria-controls="rbacSubmenu">
+                                <span>
+                                    <span data-feather="shield"></span>
+                                    權限管理
+                                </span>
+                                <span data-feather="chevron-down" style="width: 14px; height: 14px;"></span>
+                            </a>
+                            <div class="collapse" id="rbacSubmenu">
+                                <ul class="nav flex-column ps-3">
+                                    <li class="nav-item">
+                                        <a class="nav-link py-1" href="/manage/rbac/users">
+                                            <span data-feather="user-check"></span>
+                                            用戶管理
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-1" href="/manage/rbac/roles">
+                                            <span data-feather="award"></span>
+                                            角色管理
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-1" href="/manage/rbac/permissions">
+                                            <span data-feather="key"></span>
+                                            權限管理
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
                     </ul>
 
                     <!-- 手機版專屬登出項目 -->
                     <div class="mobile-logout d-md-none">
                         <ul class="nav flex-column">
                             <li class="nav-item">
-                                <a class="nav-link" href="/index">
-                                    <span data-feather="log-out"></span>
-                                    登出
-                                </a>
+                                <form th:action="@{/auth/signOut}" method="post" class="m-0">
+                                    <button type="submit" class="nav-link btn btn-link border-0 bg-transparent w-100 text-start">
+                                        <span data-feather="log-out"></span>
+                                        登出
+                                    </button>
+                                </form>
                             </li>
                         </ul>
                     </div>

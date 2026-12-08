@@ -52,12 +52,20 @@ Your mission is to maintain high-signal, enterprise-grade, clean-room software a
 
 ## 📋 4. 單一事實標準與工單鐵律 (PATCH_PLAN.md Mandatory Protocol)
 
-- **工單先行**：AI Agent 在修改或建立任何 Java 程式碼、SQL 腳本之前，**強制必須先檢視並更新專案根目錄之 `PATCH_PLAN.md`**。
+- **工單先行**：AI Agent 在修改或建立任何 Java 程式碼、SQL 腳本之前，**強制必須先檢視並更新 `docs/private/PATCH_PLAN.md`**（本機私有工單，不提交至公開倉庫）。
 - **需求回寫**：若在開發或測試階段發現新業務邏輯或安全約束變更，必須先寫回 `docs/BRD.md`，同步 RTM 雙向追蹤矩陣後，始得修改代碼。
 
 ---
 
-## 📖 5. 核心文檔指引
+## 🎨 5. 前端與 CorneliusUI 開發鐵律 (CorneliusUI Reuse-First Protocol)
+
+- **盤點先行，複用優先**：在開發或修改任何前端畫面之前，**強制必須先盤點** `csp/csp-portal-web/src/main/resources/static/css/style.css`、`static/dist/css/cornelius-ui.css` 與 `docs/ADR-001-CorneliusUI-Design-System.md` 中現行的 CorneliusUI 視覺元素與樣式類別（如 `.csp-form-input`、`.csp-form-select`、`.csp-search-panel`、`.csp-card-grid`、`.csp-dialog-*`、`.csp-btn-*` 等）。
+- **缺少才自寫**：凡 CorneliusUI 已有對應元件或樣式者，一律直接複用，禁止重造重複樣式；僅在確認現行設計系統確實缺少時，才允許自行撰寫，若為跨頁共用元素則應抽回 CorneliusUI。
+- **Dialog 遮罩互動原則**：表單編輯與權限設定類 Dialog 禁止點背景遮罩誤關（需透過 `X` 或「取消」關閉）；純提醒/確認類 Dialog 才允許點背景快速關閉。
+
+---
+
+## 📖 6. 核心文檔指引
 - **商業需求中心**：`docs/BRD.md` (10 大需求與 RTM 矩陣)
 - **開發者手冊**：`CSP_DEVELOPER_MANUAL.md` (架構與模式總手冊)
 - **綜合測試計畫**：`docs/TEST_PLAN.md` (分階段 TC 與覆蓋率門禁)

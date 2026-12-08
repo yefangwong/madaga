@@ -565,7 +565,7 @@
         <!-- ================================================================= -->
         <!-- 4. 現代化 Dialog 結構 (新增 / 編輯 / 刪除) -->
         <!-- ================================================================= -->
-        <div class="csp-dialog-overlay" :class="{ active: dialogVisible }" @click.self="closeDialog">
+        <div class="csp-dialog-overlay" :class="{ active: dialogVisible }" @click.self="if (dialogType === 'delete') closeDialog()">
             <!-- (A) 表單 Dialog: 新增 / 編輯 -->
             <div v-if="dialogType === 'add' || dialogType === 'edit'" class="csp-dialog-modal">
                 <div class="csp-dialog-header">

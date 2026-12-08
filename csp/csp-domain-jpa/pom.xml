@@ -11,7 +11,7 @@
     <version>1.0-SNAPSHOT</version>
 
     <packaging>jar</packaging>
-    <name>csp-domain-jpa - domain model implementation</name>
+    <name>csp-domain-jpa</name>
     <description>The Model Implementation of CSP.</description>
 
     <properties>

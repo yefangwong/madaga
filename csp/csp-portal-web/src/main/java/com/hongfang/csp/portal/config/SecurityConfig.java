@@ -16,28 +16,60 @@
 
 package com.hongfang.csp.portal.config;
 
+import com.dehongfang.csp.base.util.EncryptUtil;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
+
+import javax.sql.DataSource;
 
 @EnableWebSecurity
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    public static final String REMEMBER_ME_COOKIE_NAME = "csp-remember-me";
+
+    private static final String CREATE_PERSISTENT_LOGINS_SQL =
+            "CREATE TABLE IF NOT EXISTS persistent_logins ("
+                    + "username VARCHAR(64) NOT NULL, "
+                    + "series VARCHAR(64) PRIMARY KEY, "
+                    + "token VARCHAR(64) NOT NULL, "
+                    + "last_used TIMESTAMP NOT NULL)";
+
+    @Value("${csp.security.remember-me.key:JUvzvG0g5ZphbtuZLyhSnl3xqqHP3TcUZAoieFssEUs}")
+    private String encryptedRememberMeKey;
+
+    @Value("${csp.security.remember-me.validity-seconds:604800}")
+    private Integer rememberMeValiditySeconds;
+
+    @Value("${csp.security.remember-me.secure-cookie:false}")
+    private Boolean rememberMeSecureCookie;
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public PersistentTokenRepository persistentTokenRepository(DataSource dataSource) {
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        jdbcTemplate.execute(CREATE_PERSISTENT_LOGINS_SQL);
+
+        JdbcTokenRepositoryImpl tokenRepository = new JdbcTokenRepositoryImpl();
+        tokenRepository.setDataSource(dataSource);
+        return tokenRepository;
     }
 
     @Bean
@@ -56,13 +88,18 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            UserDetailsService userDetailsService,
+            PersistentTokenRepository persistentTokenRepository) throws Exception {
         http
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/contact/submit"))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index", "/index_zh", "/index_en", "/sustainability", "/sustainability_zh", "/suite", "/suite_zh",
                                 "/auth/signUp", "/auth/signIn", "/css/**", "/js/**", "/images/**", "/energy/**", "/favicon.ico", "/contact/submit")
                         .permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                        .hasAnyAuthority("ROLE_ADMIN", "system:management")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/auth/signUp")
@@ -70,13 +107,29 @@ public class SecurityConfig {
                         .defaultSuccessUrl("/dashboard/index", true)
                         .failureUrl("/auth/signUp?error")
                         .permitAll())
+                .rememberMe(remember -> remember
+                        .key(resolveRememberMeKey())
+                        .rememberMeParameter("remember-me")
+                        .rememberMeCookieName(REMEMBER_ME_COOKIE_NAME)
+                        .tokenValiditySeconds(rememberMeValiditySeconds)
+                        .useSecureCookie(Boolean.TRUE.equals(rememberMeSecureCookie))
+                        .tokenRepository(persistentTokenRepository)
+                        .userDetailsService(userDetailsService))
                 .logout(logout -> logout
                         .logoutUrl("/auth/signOut")
                         .logoutSuccessUrl("/?logout")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID", REMEMBER_ME_COOKIE_NAME)
                         .permitAll())
                 .exceptionHandling(exception -> exception
                         .accessDeniedHandler(accessDeniedHandler()));
         return http.build();
+    }
+
+    private String resolveRememberMeKey() {
+        Object decrypted = EncryptUtil.decrypt(encryptedRememberMeKey);
+        return decrypted != null ? decrypted.toString() : encryptedRememberMeKey;
     }
 
     @Bean
@@ -89,7 +142,8 @@ public class SecurityConfig {
             // 判斷是否為 API/JSON 請求，或者是 AJAX 請求
             if ((accept != null && accept.contains("application/json"))
                     || "XMLHttpRequest".equals(requestedWith)
-                    || uri.startsWith("/sysUser/info/")) {
+                    || uri.startsWith("/sysUser/info/")
+                    || uri.startsWith("/v3/api-docs")) {
 
                 response.setContentType("application/json;charset=UTF-8");
                 response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN);

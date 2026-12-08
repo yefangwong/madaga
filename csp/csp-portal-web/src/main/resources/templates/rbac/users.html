@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
+
+<head>
+    <title>用戶管理 · 權限管理 · CorneliusUI</title>
+    <style>
+        .rbac-mock-banner {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            background: rgba(25, 135, 84, 0.1);
+            color: #157347;
+            border: 1px solid rgba(25, 135, 84, 0.25);
+        }
+        .rbac-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1rem;
+            color: #fff;
+            background: linear-gradient(135deg, #198754, #0f5132);
+            flex-shrink: 0;
+        }
+        .rbac-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .rbac-status-active {
+            background: rgba(25, 135, 84, 0.12);
+            color: #157347;
+        }
+        .rbac-status-disabled {
+            background: rgba(108, 117, 125, 0.14);
+            color: #495057;
+        }
+        .rbac-status-locked {
+            background: rgba(220, 53, 69, 0.12);
+            color: #b02a37;
+        }
+        .rbac-role-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 9px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(13, 110, 253, 0.1);
+            color: #0a58ca;
+        }
+        .rbac-role-chip.is-admin {
+            background: rgba(25, 135, 84, 0.12);
+            color: #146c43;
+        }
+        .rbac-meta-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px 12px;
+            margin-top: 12px;
+            font-size: 0.8125rem;
+            color: #64748b;
+        }
+        .rbac-toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 2000;
+            background: #1e293b;
+            color: #fff;
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .rbac-toast code {
+            color: #6ee7b7;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+        }
+    </style>
+    <script>
+        $(function () {
+            new Vue({
+                el: "#rbac-users-app",
+                data: {
+                    departments: [
+                        { id: 1, name: "資訊技術部" },
+                        { id: 2, name: "財務管理部" },
+                        { id: 3, name: "人力資源部" },
+                        { id: 4, name: "營運支援部" }
+                    ],
+                    roles: [
+                        { id: 1, name: "管理者", code: "admin" },
+                        { id: 2, name: "測試人員", code: "test" },
+                        { id: 3, name: "訪客", code: "guest" }
+                    ],
+                    users: [
+                        {
+                            id: 1,
+                            username: "admin@madaga.com",
+                            nickname: "系統管理員",
+                            phone: "0912-345-678",
+                            gender: 1,
+                            departmentId: 1,
+                            roleId: 1,
+                            state: 1,
+                            remark: "最高權限系統管理者",
+                            createTime: "2026-06-21 09:30"
+                        },
+                        {
+                            id: 2,
+                            username: "test@madaga.com",
+                            nickname: "測試用戶",
+                            phone: "0912-345-679",
+                            gender: 1,
+                            departmentId: 1,
+                            roleId: 2,
+                            state: 1,
+                            remark: "QA 驗證與 API 測試帳號",
+                            createTime: "2026-06-22 14:15"
+                        },
+                        {
+                            id: 3,
+                            username: "guest@madaga.com",
+                            nickname: "訪客用戶",
+                            phone: "0912-345-680",
+                            gender: 0,
+                            departmentId: 4,
+                            roleId: 3,
+                            state: 0,
+                            remark: "僅供展示用，預設停用",
+                            createTime: "2026-07-01 11:00"
+                        },
+                        {
+                            id: 4,
+                            username: "audit@madaga.com",
+                            nickname: "稽核專員",
+                            phone: "0988-112-233",
+                            gender: 0,
+                            departmentId: 2,
+                            roleId: 2,
+                            state: 2,
+                            remark: "密碼錯誤達上限暫時鎖定",
+                            createTime: "2026-08-12 16:40"
+                        }
+                    ],
+                    selectedId: -1,
+                    filter: {
+                        keyword: "",
+                        roleId: "",
+                        state: ""
+                    },
+                    dialogVisible: false,
+                    dialogType: "add", // add | edit | resetPwd | delete
+                    dialogTitle: "",
+                    userForm: {
+                        id: null,
+                        username: "",
+                        nickname: "",
+                        phone: "",
+                        gender: 1,
+                        departmentId: 1,
+                        roleId: 2,
+                        state: 1,
+                        remark: ""
+                    },
+                    targetUser: null,
+                    toast: {
+                        visible: false,
+                        message: "",
+                        endpoint: ""
+                    },
+                    toastTimer: null
+                },
+                computed: {
+                    filteredUsers: function () {
+                        var kw = (this.filter.keyword || "").trim().toLowerCase();
+                        var roleId = this.filter.roleId;
+                        var state = this.filter.state;
+                        return this.users.filter(function (u) {
+                            var matchKw = !kw
+                                || u.username.toLowerCase().indexOf(kw) !== -1
+                                || (u.nickname && u.nickname.toLowerCase().indexOf(kw) !== -1)
+                                || (u.phone && u.phone.toLowerCase().indexOf(kw) !== -1);
+                            var matchRole = roleId === "" || String(u.roleId) === String(roleId);
+                            var matchState = state === "" || String(u.state) === String(state);
+                            return matchKw && matchRole && matchState;
+                        });
+                    }
+                },
+                methods: {
+                    roleById: function (roleId) {
+                        for (var i = 0; i < this.roles.length; i++) {
+                            if (this.roles[i].id === Number(roleId)) {
+                                return this.roles[i];
+                            }
+                        }
+                        return { name: "未指派", code: "none" };
+                    },
+                    deptNameById: function (deptId) {
+                        for (var i = 0; i < this.departments.length; i++) {
+                            if (this.departments[i].id === Number(deptId)) {
+                                return this.departments[i].name;
+                            }
+                        }
+                        return "未指定部門";
+                    },
+                    avatarText: function (user) {
+                        var src = user.nickname || user.username || "U";
+                        return src.substring(0, 1).toUpperCase();
+                    },
+                    stateLabel: function (state) {
+                        if (state === 1) return "啟用中";
+                        if (state === 2) return "已鎖定";
+                        return "已禁用";
+                    },
+                    stateClass: function (state) {
+                        if (state === 1) return "rbac-status-active";
+                        if (state === 2) return "rbac-status-locked";
+                        return "rbac-status-disabled";
+                    },
+                    selectCard: function (id) {
+                        this.selectedId = (this.selectedId === id) ? -1 : id;
+                    },
+                    resetFilter: function () {
+                        this.filter = { keyword: "", roleId: "", state: "" };
+                    },
+                    showToast: function (message, endpoint) {
+                        var self = this;
+                        this.toast = { visible: true, message: message, endpoint: endpoint };
+                        if (this.toastTimer) clearTimeout(this.toastTimer);
+                        this.toastTimer = setTimeout(function () {
+                            self.toast.visible = false;
+                        }, 3200);
+                    },
+                    openAddDialog: function () {
+                        this.dialogType = "add";
+                        this.dialogTitle = "新增系統用戶";
+                        this.userForm = {
+                            id: null,
+                            username: "",
+                            nickname: "",
+                            phone: "",
+                            gender: 1,
+                            departmentId: 1,
+                            roleId: 2,
+                            state: 1,
+                            remark: ""
+                        };
+                        this.dialogVisible = true;
+                    },
+                    openEditDialog: function (user) {
+                        this.dialogType = "edit";
+                        this.dialogTitle = "編輯用戶資料";
+                        this.userForm = Object.assign({}, user);
+                        this.dialogVisible = true;
+                    },
+                    openResetPwdDialog: function (user) {
+                        this.dialogType = "resetPwd";
+                        this.dialogTitle = "重設用戶密碼";
+                        this.targetUser = user;
+                        this.dialogVisible = true;
+                    },
+                    openDeleteDialog: function (user) {
+                        this.dialogType = "delete";
+                        this.dialogTitle = "確認刪除用戶";
+                        this.targetUser = user;
+                        this.dialogVisible = true;
+                    },
+                    closeDialog: function () {
+                        this.dialogVisible = false;
+                    },
+                    toggleState: function (user) {
+                        var nextState = user.state === 1 ? 0 : 1;
+                        user.state = nextState;
+                        var actionText = nextState === 1 ? "已啟用用戶 " : "已禁用用戶 ";
+                        this.showToast(actionText + user.username, "PATCH /api/v1/users/" + user.id + "/state");
+                    },
+                    submitUserForm: function () {
+                        if (!this.userForm.username || !this.userForm.nickname) {
+                            alert("請填寫登入帳號 (Email) 與用戶暱稱");
+                            return;
+                        }
+                        if (this.dialogType === "add") {
+                            var maxId = this.users.reduce(function (m, u) { return Math.max(m, u.id); }, 0);
+                            var newUser = Object.assign({}, this.userForm, {
+                                id: maxId + 1,
+                                departmentId: Number(this.userForm.departmentId),
+                                roleId: Number(this.userForm.roleId),
+                                state: Number(this.userForm.state),
+                                createTime: "剛剛 (模擬)"
+                            });
+                            this.users.unshift(newUser);
+                            this.closeDialog();
+                            this.showToast("已新增用戶 " + newUser.username, "POST /api/v1/users");
+                        } else {
+                            for (var i = 0; i < this.users.length; i++) {
+                                if (this.users[i].id === this.userForm.id) {
+                                    Vue.set(this.users, i, Object.assign({}, this.userForm, {
+                                        departmentId: Number(this.userForm.departmentId),
+                                        roleId: Number(this.userForm.roleId),
+                                        state: Number(this.userForm.state)
+                                    }));
+                                    break;
+                                }
+                            }
+                            this.closeDialog();
+                            this.showToast("已更新用戶 " + this.userForm.username, "PUT /api/v1/users/" + this.userForm.id);
+                        }
+                    },
+                    confirmResetPwd: function () {
+                        if (!this.targetUser) return;
+                        var uname = this.targetUser.username;
+                        var uid = this.targetUser.id;
+                        this.closeDialog();
+                        this.showToast("已寄送重設密碼連結至 " + uname, "POST /api/v1/users/" + uid + "/password-reset");
+                    },
+                    confirmDelete: function () {
+                        if (!this.targetUser) return;
+                        var uid = this.targetUser.id;
+                        var uname = this.targetUser.username;
+                        this.users = this.users.filter(function (u) { return u.id !== uid; });
+                        this.closeDialog();
+                        this.showToast("已刪除用戶 " + uname, "DELETE /api/v1/users/" + uid);
+                    }
+                }
+            });
+        });
+    </script>
+</head>
+
+<body>
+<div id="rbac-users-app">
+    <!-- 1. 頁面標題列 -->
+    <div class="csp-page-header">
+        <div>
+            <h1 class="csp-page-title">
+                <i class="fa fa-user-circle csp-text-primary" aria-hidden="true"></i>
+                用戶管理
+                <span class="csp-badge-count">{{ filteredUsers.length }} 位用戶</span>
+                <span class="rbac-mock-banner">
+                    <i class="fa fa-flask"></i> 模擬模式 · /api/v1/users
+                </span>
+            </h1>
+        </div>
+        <button type="button" class="csp-fab-add" @click="openAddDialog">
+            <i class="fa fa-plus" aria-hidden="true"></i>
+            <span>新增用戶</span>
+        </button>
+    </div>
+
+    <!-- 2. 搜尋與篩選膠囊面板 -->
+    <div class="csp-search-panel">
+        <form @submit.prevent>
+            <div class="row g-2 align-items-center">
+                <div class="col-12 col-md-5">
+                    <div class="csp-input-group">
+                        <i class="fa fa-search csp-input-icon"></i>
+                        <input type="text" class="csp-form-input" placeholder="搜尋帳號、暱稱或電話..." v-model="filter.keyword" />
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <select class="csp-form-select" v-model="filter.roleId">
+                        <option value="">所有角色</option>
+                        <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }} ({{ r.code }})</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <select class="csp-form-select" v-model="filter.state">
+                        <option value="">所有狀態</option>
+                        <option value="1">啟用中</option>
+                        <option value="0">已禁用</option>
+                        <option value="2">已鎖定</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-2">
+                    <button type="button" class="csp-btn csp-btn-secondary w-100" @click="resetFilter">
+                        <i class="fa fa-undo" aria-hidden="true"></i> 重設
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- 3. 用戶卡片網格 (CorneliusUI RWD) -->
+    <div class="csp-card-grid">
+        <div v-for="u in filteredUsers" :key="u.id"
+             class="csp-dept-card"
+             :class="{ selected: u.id === selectedId }"
+             @click="selectCard(u.id)">
+            <div>
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="rbac-avatar">{{ avatarText(u) }}</span>
+                        <div>
+                            <div class="fw-bold text-dark" style="font-size: 1rem;">{{ u.nickname }}</div>
+                            <div class="text-muted small">{{ u.username }}</div>
+                        </div>
+                    </div>
+                    <span class="rbac-status-pill" :class="stateClass(u.state)">
+                        <i class="fa" :class="u.state === 1 ? 'fa-check-circle' : (u.state === 2 ? 'fa-lock' : 'fa-minus-circle')"></i>
+                        {{ stateLabel(u.state) }}
+                    </span>
+                </div>
+
+                <div class="mt-2">
+                    <span class="rbac-role-chip" :class="{ 'is-admin': roleById(u.roleId).code === 'admin' }">
+                        <i class="fa fa-shield"></i>
+                        {{ roleById(u.roleId).name }}
+                    </span>
+                </div>
+
+                <div class="rbac-meta-list">
+                    <span><i class="fa fa-building-o me-1"></i>{{ deptNameById(u.departmentId) }}</span>
+                    <span><i class="fa fa-phone me-1"></i>{{ u.phone || '-' }}</span>
+                    <span class="text-truncate" :title="u.remark"><i class="fa fa-sticky-note-o me-1"></i>{{ u.remark || '無備註' }}</span>
+                    <span><i class="fa fa-clock-o me-1"></i>{{ u.createTime }}</span>
+                </div>
+            </div>
+
+            <div class="csp-dept-card-actions" @click.stop>
+                <button type="button" class="csp-btn-icon" :title="u.state === 1 ? '禁用用戶' : '啟用/解鎖用戶'" @click="toggleState(u)">
+                    <i class="fa" :class="u.state === 1 ? 'fa-ban' : 'fa-unlock'"></i>
+                </button>
+                <button type="button" class="csp-btn-icon" title="重設密碼" @click="openResetPwdDialog(u)">
+                    <i class="fa fa-key"></i>
+                </button>
+                <button type="button" class="csp-btn-icon" title="編輯用戶" @click="openEditDialog(u)">
+                    <i class="fa fa-pencil"></i>
+                </button>
+                <button type="button" class="csp-btn-icon danger" title="刪除用戶" @click="openDeleteDialog(u)">
+                    <i class="fa fa-trash"></i>
+                </button>
+            </div>
+        </div>
+
+        <div v-if="filteredUsers.length === 0" class="text-center py-5 col-12 text-muted">
+            <i class="fa fa-users fa-3x mb-3 text-secondary"></i>
+            <p class="mb-0">查無符合條件的用戶，請調整搜尋條件或新增用戶</p>
+        </div>
+    </div>
+
+    <!-- 4. Dialog 模態視窗（表單編輯禁止誤關，純提醒確認可點背景關閉） -->
+    <div class="csp-dialog-overlay" :class="{ active: dialogVisible }" @click.self="if (dialogType === 'delete' || dialogType === 'resetPwd') closeDialog()">
+        <!-- 新增 / 編輯 -->
+        <div v-if="dialogType === 'add' || dialogType === 'edit'" class="csp-dialog-modal">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title">
+                    <i class="fa csp-text-primary" :class="dialogType === 'add' ? 'fa-user-plus' : 'fa-pencil'"></i>
+                    {{ dialogTitle }}
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="closeDialog" aria-label="關閉">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-secondary fw-bold small">登入帳號 (Email)</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-envelope-o csp-input-icon"></i>
+                            <input type="email" class="csp-form-input" placeholder="user@madaga.com" v-model="userForm.username" :disabled="dialogType === 'edit'" />
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-secondary fw-bold small">顯示暱稱</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-id-card-o csp-input-icon"></i>
+                            <input type="text" class="csp-form-input" placeholder="例如：王小明" v-model="userForm.nickname" />
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-secondary fw-bold small">所屬角色</label>
+                        <select class="csp-form-select" v-model="userForm.roleId">
+                            <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }} ({{ r.code }})</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-secondary fw-bold small">所屬部門</label>
+                        <select class="csp-form-select" v-model="userForm.departmentId">
+                            <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-secondary fw-bold small">聯絡電話</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-phone csp-input-icon"></i>
+                            <input type="text" class="csp-form-input" placeholder="09xx-xxx-xxx" v-model="userForm.phone" />
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-secondary fw-bold small">帳號狀態</label>
+                        <select class="csp-form-select" v-model="userForm.state">
+                            <option :value="1">啟用中</option>
+                            <option :value="0">已禁用</option>
+                            <option :value="2">已鎖定</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-secondary fw-bold small">備註說明</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-sticky-note-o csp-input-icon"></i>
+                            <input type="text" class="csp-form-input" placeholder="備註用途..." v-model="userForm.remark" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">取消</button>
+                <button type="button" class="csp-btn csp-btn-primary" @click="submitUserForm">
+                    <i class="fa fa-check"></i> 確認儲存
+                </button>
+            </div>
+        </div>
+
+        <!-- 重設密碼確認 -->
+        <div v-if="dialogType === 'resetPwd'" class="csp-dialog-modal">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title">
+                    <i class="fa fa-key csp-text-primary"></i>
+                    {{ dialogTitle }}
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="closeDialog" aria-label="關閉">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body" v-if="targetUser">
+                <p class="text-secondary mb-2">系統將觸發安全的密碼重設流程（不於前端顯示明碼密碼）：</p>
+                <div class="p-3 bg-light rounded border">
+                    <div class="fw-bold text-dark">{{ targetUser.nickname }}</div>
+                    <div class="text-muted small">{{ targetUser.username }}</div>
+                </div>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">取消</button>
+                <button type="button" class="csp-btn csp-btn-primary" @click="confirmResetPwd">
+                    <i class="fa fa-paper-plane"></i> 確認重設
+                </button>
+            </div>
+        </div>
+
+        <!-- 刪除確認 -->
+        <div v-if="dialogType === 'delete'" class="csp-dialog-modal">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title text-danger">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    {{ dialogTitle }}
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="closeDialog" aria-label="關閉">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body" v-if="targetUser">
+                <p class="text-secondary mb-2">確定要刪除此用戶帳號嗎？刪除後將撤銷其所有 Session 與 Remember-Me Token：</p>
+                <div class="p-3 bg-light rounded border">
+                    <div class="fw-bold text-dark">{{ targetUser.nickname }}</div>
+                    <div class="text-muted small">{{ targetUser.username }}</div>
+                </div>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">取消</button>
+                <button type="button" class="csp-btn csp-btn-danger" @click="confirmDelete">
+                    <i class="fa fa-trash"></i> 確認刪除
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 模擬 RESTful 操作 Toast -->
+    <div v-if="toast.visible" class="rbac-toast">
+        <i class="fa fa-check-circle text-success"></i>
+        <span>{{ toast.message }}</span>
+        <code>{{ toast.endpoint }}</code>
+    </div>
+</div>
+</body>
+</html>
+

@@ -16,6 +16,8 @@
 
 package com.hongfang.csp.portal.controller.auth;
 
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -23,7 +25,14 @@ import org.springframework.web.bind.annotation.RequestMethod;
 @Controller
 @RequestMapping("/auth")
 public class AuthController {
+
     @RequestMapping(value = {"/signUp"}, method = RequestMethod.GET)
-    public String signUpPage() {
+    public String signUpPage(Authentication authentication) {
+        if (authentication != null
+                && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken)) {
+            return "redirect:/dashboard/index";
+        }
         return "auth/signUp";
-    }}
+    }
+}

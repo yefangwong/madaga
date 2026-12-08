@@ -7,7 +7,7 @@
 	<version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <name>csp-common - common</name>
+    <name>csp-common</name>
 	<description>Common module for Cornelius Service Platform.</description>
 
     <parent>
@@ -36,10 +36,6 @@
 <!--			<groupId>commons-logging</groupId>-->
 <!--			<artifactId>commons-logging</artifactId>-->
 <!--		</dependency>-->
-		<dependency>
-			<groupId>org.slf4j</groupId>
-			<artifactId>slf4j-api</artifactId>
-		</dependency>
 		<dependency>
 			<groupId>org.slf4j</groupId>
 			<artifactId>slf4j-log4j12</artifactId>
