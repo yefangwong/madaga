@@ -7,6 +7,9 @@
   border: 1px solid var(--cui-border);
   box-shadow: var(--cui-shadow-card);
   padding: 24px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
   transition: var(--cui-transition);
 }
 
@@ -24,9 +27,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 16px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--cui-border);
+}
+
+@media (max-width: 640px) {
+  .cui-card {
+    padding: 16px;
+  }
 }
 
 .cui-card-title {

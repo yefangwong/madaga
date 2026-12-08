@@ -53,3 +53,10 @@
 .cui-input::placeholder {
   color: var(--cui-text-muted);
 }
+
+@media (max-width: 640px) {
+  .cui-input,
+  .cui-select {
+    font-size: 16px;
+  }
+}
