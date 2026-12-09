@@ -2,7 +2,7 @@
 <html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
 
 <head>
-    <title>角色管理 · 權限管理 · CorneliusUI</title>
+    <title th:text="#{rbac.roles.title}">Role Management · HR@IS</title>
     <style>
         .rbac-mock-banner {
             display: inline-flex;
@@ -329,15 +329,15 @@
     <div class="csp-page-header">
         <h1 class="csp-page-title">
             <i class="fa fa-shield csp-text-primary" aria-hidden="true"></i>
-            角色管理
-            <span class="csp-badge-count">{{ filteredRoles.length }} 個角色</span>
+            {{ $t('Role Management', '角色管理') }}
+            <span class="csp-badge-count">{{ $t(filteredRoles.length + ' Roles', filteredRoles.length + ' 個角色') }}</span>
             <span class="rbac-mock-banner">
-                <i class="fa fa-flask"></i> 模擬模式 · /api/v1/roles
+                <i class="fa fa-flask"></i> {{ $t('Demo Mode · /api/v1/roles', '模擬模式 · /api/v1/roles') }}
             </span>
         </h1>
         <button type="button" class="csp-fab-add" @click="openAddDialog">
             <i class="fa fa-plus" aria-hidden="true"></i>
-            <span>新增角色</span>
+            <span>{{ $t('Add Role', '新增角色') }}</span>
         </button>
     </div>
 

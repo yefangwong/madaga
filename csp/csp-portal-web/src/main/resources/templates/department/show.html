@@ -9,7 +9,7 @@
 <html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
 
 <head>
-    <title>部門管理</title>
+    <title th:text="#{dept.title}">Department Management · HR@IS</title>
     <script>
         $(function () {
             let vue = new Vue({
@@ -57,14 +57,14 @@
                     // 開啟新增 Dialog
                     openAddDialog: function () {
                         this.dialogType = 'add';
-                        this.dialogTitle = '新增部門';
+                        this.dialogTitle = this.$t('Add Department', '新增部門');
                         this.deptForm = { id: null, number: '', name: '' };
                         this.dialogVisible = true;
                     },
                     // 開啟編輯 Dialog
                     openEditDialog: function (dept) {
                         this.dialogType = 'edit';
-                        this.dialogTitle = '編輯部門資料';
+                        this.dialogTitle = this.$t('Edit Department', '編輯部門資料');
                         this.deptForm = {
                             id: dept.id,
                             number: dept.number,
@@ -75,7 +75,7 @@
                     // 開啟刪除確認 Dialog
                     openDeleteDialog: function (dept) {
                         this.dialogType = 'delete';
-                        this.dialogTitle = '確認刪除部門';
+                        this.dialogTitle = this.$t('Confirm Delete Department', '確認刪除部門');
                         this.deletingDept = dept;
                         this.dialogVisible = true;
                     },
@@ -86,7 +86,7 @@
                     // 儲存部門 (新增 / 修改)
                     submitDeptForm: function () {
                         if (!this.deptForm.number || !this.deptForm.name) {
-                            alert('請完整填寫部門編號與名稱');
+                            alert(this.$t('Please enter both department number and name.', '請完整填寫部門編號與名稱'));
                             return;
                         }
                         let url = (this.dialogType === 'add') ? 'add' : 'update';
@@ -101,18 +101,18 @@
                                 this.search();
                             }.bind(this))
                             .catch(function (err) {
-                                let errorMsg = '儲存失敗';
+                                let errorMsg = this.$t('Save failed', '儲存失敗');
                                 if (err.response && err.response.data) {
                                     if (typeof err.response.data === 'string') {
-                                        errorMsg += '：' + err.response.data;
+                                        errorMsg += ': ' + err.response.data;
                                     } else if (err.response.data.message) {
-                                        errorMsg += '：' + err.response.data.message;
+                                        errorMsg += ': ' + err.response.data.message;
                                     }
                                 } else if (err.message) {
-                                    errorMsg += '：' + err.message;
+                                    errorMsg += ': ' + err.message;
                                 }
                                 alert(errorMsg);
-                            });
+                            }.bind(this));
                     },
                     // 確認刪除
                     confirmDelete: function () {
@@ -126,9 +126,9 @@
                                 if (error.response && error.response.status === 400) {
                                     alert(error.response.data);
                                 } else {
-                                    alert('刪除失敗');
+                                    alert(this.$t('Delete failed', '刪除失敗'));
                                 }
-                            });
+                            }.bind(this));
                     }
                 }
             });
@@ -142,12 +142,12 @@
     <div class="csp-page-header">
         <h1 class="csp-page-title">
             <i class="fa fa-sitemap csp-text-primary" aria-hidden="true"></i>
-            部門管理
-            <span class="csp-badge-count">{{ list.length }} 個部門</span>
+            {{ $t('Departments', '部門管理') }}
+            <span class="csp-badge-count">{{ $t(list.length + ' Departments', list.length + ' 個部門') }}</span>
         </h1>
         <button type="button" class="csp-fab-add" @click="openAddDialog">
             <i class="fa fa-plus" aria-hidden="true"></i>
-            <span>新增部門</span>
+            <span>{{ $t('Add Department', '新增部門') }}</span>
         </button>
     </div>
 
@@ -158,18 +158,18 @@
                 <div class="col-12 col-md-5">
                     <div class="csp-input-group">
                         <i class="fa fa-hashtag csp-input-icon"></i>
-                        <input type="text" class="csp-form-input" placeholder="依部門編號搜尋..." v-model="form.number" />
+                        <input type="text" class="csp-form-input" :placeholder="$t('Search by department code...', '依部門編號搜尋...')" v-model="form.number" />
                     </div>
                 </div>
                 <div class="col-12 col-md-5">
                     <div class="csp-input-group">
                         <i class="fa fa-building-o csp-input-icon"></i>
-                        <input type="text" class="csp-form-input" placeholder="依部門名稱搜尋..." v-model="form.name" />
+                        <input type="text" class="csp-form-input" :placeholder="$t('Search by department name...', '依部門名稱搜尋...')" v-model="form.name" />
                     </div>
                 </div>
                 <div class="col-12 col-md-2">
                     <button type="submit" class="csp-btn csp-btn-primary w-100">
-                        <i class="fa fa-search" aria-hidden="true"></i> 搜尋
+                        <i class="fa fa-search" aria-hidden="true"></i> {{ $t('Search', '搜尋') }}
                     </button>
                 </div>
             </div>
@@ -197,10 +197,10 @@
 
             <!-- 卡片內置操作按鈕 -->
             <div class="csp-dept-card-actions" @click.stop>
-                <button type="button" class="csp-btn-icon" title="編輯部門" @click="openEditDialog(dep)">
+                <button type="button" class="csp-btn-icon" :title="$t('Edit Department', '編輯部門')" @click="openEditDialog(dep)">
                     <i class="fa fa-pencil" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="csp-btn-icon danger" title="刪除部門" @click="openDeleteDialog(dep)">
+                <button type="button" class="csp-btn-icon danger" :title="$t('Delete Department', '刪除部門')" @click="openDeleteDialog(dep)">
                     <i class="fa fa-trash" aria-hidden="true"></i>
                 </button>
             </div>
@@ -209,7 +209,7 @@
         <!-- 空狀態展示 (無資料時) -->
         <div v-if="list.length === 0" class="text-center py-5 col-12 text-muted">
             <i class="fa fa-folder-open-o fa-3x mb-3 text-secondary"></i>
-            <p class="mb-0">查無部門資料，點擊上方按鈕建立新部門</p>
+            <p class="mb-0">{{ $t('No departments found. Click Add Department to create one.', '查無部門資料，點擊上方按鈕建立新部門') }}</p>
         </div>
     </div>
 
@@ -232,25 +232,25 @@
             
             <div class="csp-dialog-body">
                 <div class="mb-3">
-                    <label class="form-label text-secondary fw-bold small">部門編號</label>
+                    <label class="form-label text-secondary fw-bold small">{{ $t('Department Code', '部門編號') }}</label>
                     <div class="csp-input-group">
                         <i class="fa fa-hashtag csp-input-icon"></i>
-                        <input type="text" class="csp-form-input" placeholder="例如：1369" v-model="deptForm.number" required />
+                        <input type="text" class="csp-form-input" :placeholder="$t('e.g. 1369', '例如：1369')" v-model="deptForm.number" required />
                     </div>
                 </div>
                 <div class="mb-2">
-                    <label class="form-label text-secondary fw-bold small">部門名稱</label>
+                    <label class="form-label text-secondary fw-bold small">{{ $t('Department Name', '部門名稱') }}</label>
                     <div class="csp-input-group">
                         <i class="fa fa-building-o csp-input-icon"></i>
-                        <input type="text" class="csp-form-input" placeholder="例如：資訊部" v-model="deptForm.name" required />
+                        <input type="text" class="csp-form-input" :placeholder="$t('e.g. Engineering', '例如：資訊部')" v-model="deptForm.name" required />
                     </div>
                 </div>
             </div>
 
             <div class="csp-dialog-footer">
-                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">取消</button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
                 <button type="button" class="csp-btn csp-btn-primary" @click="submitDeptForm">
-                    <i class="fa fa-check"></i> 確認儲存
+                    <i class="fa fa-check"></i> {{ $t('Save', '確認儲存') }}
                 </button>
             </div>
         </div>
@@ -262,23 +262,23 @@
                     <i class="fa fa-exclamation-triangle"></i>
                     {{ dialogTitle }}
                 </h3>
-                <button type="button" class="csp-dialog-close" @click="closeDialog" aria-label="關閉">
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
                     <i class="fa fa-times"></i>
                 </button>
             </div>
             
             <div class="csp-dialog-body" v-if="deletingDept">
-                <p class="text-secondary mb-1">您確定要刪除以下部門嗎？此操作無法復原：</p>
+                <p class="text-secondary mb-1">{{ $t('Are you sure you want to delete this department? This action cannot be undone:', '您確定要刪除以下部門嗎？此操作無法復原：') }}</p>
                 <div class="p-3 my-2 bg-light rounded border">
                     <div class="fw-bold text-dark">{{ deletingDept.name }}</div>
-                    <div class="text-muted small">編號：#{{ deletingDept.number }}</div>
+                    <div class="text-muted small">{{ $t('Code: #', '編號：#') }}{{ deletingDept.number }}</div>
                 </div>
             </div>
 
             <div class="csp-dialog-footer">
-                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">取消</button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
                 <button type="button" class="csp-btn csp-btn-danger" @click="confirmDelete">
-                    <i class="fa fa-trash"></i> 確認刪除
+                    <i class="fa fa-trash"></i> {{ $t('Delete', '確認刪除') }}
                 </button>
             </div>
         </div>

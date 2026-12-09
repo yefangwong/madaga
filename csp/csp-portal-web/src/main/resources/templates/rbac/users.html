@@ -2,7 +2,7 @@
 <html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
 
 <head>
-    <title>用戶管理 · 權限管理 · CorneliusUI</title>
+    <title th:text="#{rbac.users.title}">User Management · HR@IS</title>
     <style>
         .rbac-mock-banner {
             display: inline-flex;
@@ -354,16 +354,16 @@
         <div>
             <h1 class="csp-page-title">
                 <i class="fa fa-user-circle csp-text-primary" aria-hidden="true"></i>
-                用戶管理
-                <span class="csp-badge-count">{{ filteredUsers.length }} 位用戶</span>
+                {{ $t('User Management', '用戶管理') }}
+                <span class="csp-badge-count">{{ $t(filteredUsers.length + ' Users', filteredUsers.length + ' 位用戶') }}</span>
                 <span class="rbac-mock-banner">
-                    <i class="fa fa-flask"></i> 模擬模式 · /api/v1/users
+                    <i class="fa fa-flask"></i> {{ $t('Demo Mode · /api/v1/users', '模擬模式 · /api/v1/users') }}
                 </span>
             </h1>
         </div>
         <button type="button" class="csp-fab-add" @click="openAddDialog">
             <i class="fa fa-plus" aria-hidden="true"></i>
-            <span>新增用戶</span>
+            <span>{{ $t('Add User', '新增用戶') }}</span>
         </button>
     </div>
 

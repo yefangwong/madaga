@@ -81,6 +81,18 @@
     <meta name="app-locale" th:content="${#locale.toLanguageTag()}" />
 
     <script>
+        (function () {
+            var metaLocale = document.querySelector("meta[name='app-locale']");
+            window.APP_LOCALE = (metaLocale && metaLocale.getAttribute("content") ? metaLocale.getAttribute("content") : "en").toLowerCase();
+            window.IS_ZH = window.APP_LOCALE.indexOf("zh") === 0;
+            if (window.Vue) {
+                Vue.prototype.$isZh = window.IS_ZH;
+                Vue.prototype.$t = function (enText, zhText) {
+                    return window.IS_ZH ? zhText : enText;
+                };
+            }
+        })();
+
         $(function () {
             // Configure Axios to automatically include the CSRF token in header
             var csrfToken = $("meta[name='_csrf']").attr("content");

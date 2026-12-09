@@ -2,7 +2,7 @@
 <html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
 
 <head>
-    <title>領域語意辭典 (Ontology) · HR@IS</title>
+    <title th:text="#{settings.ontology.title}">Domain Semantic Dictionary (Ontology) · HR@IS</title>
     <style>
         /* 僅補充 CorneliusUI (style.css) 尚未提供之 Embedding 空間畫布與距離表元件 */
         .ont-card {
@@ -453,12 +453,12 @@
     <ul class="nav nav-tabs mt-3 mb-4">
         <li class="nav-item">
             <a class="nav-link text-secondary" href="/manage/semantic/workbench">
-                <i class="fa-solid fa-database me-1"></i>資料源與欄位定義
+                <i class="fa-solid fa-database me-1"></i><span th:text="#{settings.tab.schema}">Data Source &amp; Field Definitions</span>
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link active fw-semibold" aria-current="page" href="/manage/semantic/ontology">
-                <i class="fa-solid fa-diagram-project me-1"></i>領域語意辭典 (Ontology)
+                <i class="fa-solid fa-diagram-project me-1"></i><span th:text="#{settings.tab.ontology}">Domain Semantic Dictionary (Ontology)</span>
             </a>
         </li>
     </ul>
@@ -468,20 +468,20 @@
         <div>
             <h1 class="csp-page-title">
                 <i class="fa fa-share-alt csp-text-primary" aria-hidden="true"></i>
-                領域語意辭典 (Ontology)
-                <span class="csp-badge-count">{{ visibleTokens.length }} 個 Token</span>
+                {{ $t('Domain Semantic Dictionary (Ontology)', '領域語意辭典 (Ontology)') }}
+                <span class="csp-badge-count">{{ $t(visibleTokens.length + ' Tokens', visibleTokens.length + ' 個 Token') }}</span>
             </h1>
             <p class="text-muted small mb-0 mt-1">
-                Ontology &amp; Word Embedding 2D 語意空間：直接拖曳 Token 觀察餘弦距離並手動微調企業同義詞對齊
+                {{ $t('2D Ontology & Word Embedding Space: drag tokens to inspect cosine distance and calibrate enterprise synonym alignment.', 'Ontology & Word Embedding 2D 語意空間：直接拖曳 Token 觀察餘弦距離並手動微調企業同義詞對齊') }}
             </p>
         </div>
         <div class="d-flex align-items-center gap-2">
             <button type="button" class="csp-btn csp-btn-secondary" @click="saveAllAdjustments" :disabled="modifiedCount === 0">
-                <i class="fa fa-save"></i> 儲存微調 ({{ modifiedCount }})
+                <i class="fa fa-save"></i> {{ $t('Save Calibration', '儲存微調') }} ({{ modifiedCount }})
             </button>
             <button type="button" class="csp-fab-add" @click="openAddDialog">
                 <i class="fa fa-plus" aria-hidden="true"></i>
-                <span>新增詞彙</span>
+                <span>{{ $t('Add Term', '新增詞彙') }}</span>
             </button>
         </div>
     </div>

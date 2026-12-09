@@ -2,7 +2,7 @@
 <html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
 
 <head>
-    <title>權限管理 · CorneliusUI</title>
+    <title th:text="#{rbac.permissions.title}">Permission Management · HR@IS</title>
     <style>
         .rbac-mock-banner {
             display: inline-flex;
@@ -319,15 +319,15 @@
     <div class="csp-page-header">
         <h1 class="csp-page-title">
             <i class="fa fa-key csp-text-primary" aria-hidden="true"></i>
-            權限管理
-            <span class="csp-badge-count">{{ orderedTreeList.length }} 項權限</span>
+            {{ $t('Permission Management', '權限管理') }}
+            <span class="csp-badge-count">{{ $t(orderedTreeList.length + ' Permissions', orderedTreeList.length + ' 項權限') }}</span>
             <span class="rbac-mock-banner">
-                <i class="fa fa-flask"></i> 模擬模式 · /api/v1/permissions
+                <i class="fa fa-flask"></i> {{ $t('Demo Mode · /api/v1/permissions', '模擬模式 · /api/v1/permissions') }}
             </span>
         </h1>
         <button type="button" class="csp-fab-add" @click="openAddDialog(null)">
             <i class="fa fa-plus" aria-hidden="true"></i>
-            <span>新增權限</span>
+            <span>{{ $t('Add Permission', '新增權限') }}</span>
         </button>
     </div>
 

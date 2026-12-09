@@ -2,7 +2,7 @@
 <html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
 
 <head>
-    <title>報表管理 · HR@IS</title>
+    <title th:text="#{report.builder.title}">Report Management · HR@IS</title>
     <style>
         /* 僅補充 CorneliusUI (style.css) 尚未提供之穿梭框與報表精靈元件 */
         .rpt-ai-bar {
@@ -580,11 +580,11 @@
         <div>
             <h1 class="csp-page-title">
                 <i class="fa fa-bar-chart csp-text-primary" aria-hidden="true"></i>
-                報表管理
-                <span class="csp-badge-count">免寫 SQL · 穿梭框精靈</span>
+                {{ $t('Report Management', '報表管理') }}
+                <span class="csp-badge-count">{{ $t('Zero-SQL · Shuttle Wizard', '免寫 SQL · 穿梭框精靈') }}</span>
             </h1>
             <p class="text-muted small mb-0 mt-1">
-                專為業務同仁設計：一句話讓 AI 幫您帶入條件，用穿梭框 3 秒微調確認，一鍵預覽與匯出報表
+                {{ $t('Built for business teams: prefill filters in plain language, fine-tune columns in 3 seconds, preview & export.', '專為業務同仁設計：一句話讓 AI 幫您帶入條件，用穿梭框 3 秒微調確認，一鍵預覽與匯出報表') }}
             </p>
         </div>
     </div>
@@ -595,17 +595,17 @@
             <div class="col-12 col-md-9">
                 <div class="csp-input-group">
                     <i class="fa fa-magic csp-input-icon text-success"></i>
-                    <input type="text" class="csp-form-input" placeholder="說出您要的報表（例如：幫我查資訊部所有員工的工號、姓名和年齡）..." v-model="aiPrompt" @keyup.enter="applyAiAssist()" />
+                    <input type="text" class="csp-form-input" :placeholder="$t('Describe the report you need (e.g. list employee ID, name, and age in IT dept)...', '說出您要的報表（例如：幫我查資訊部所有員工的工號、姓名和年齡）...')" v-model="aiPrompt" @keyup.enter="applyAiAssist()" />
                 </div>
             </div>
             <div class="col-12 col-md-3">
                 <button type="button" class="csp-btn csp-btn-primary w-100" @click="applyAiAssist()">
-                    <i class="fa fa-magic"></i> AI 輔助帶入
+                    <i class="fa fa-magic"></i> {{ $t('AI Prefill', 'AI 輔助帶入') }}
                 </button>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <span class="small text-muted">快捷許願範例：</span>
+            <span class="small text-muted">{{ $t('Quick examples:', '快捷許願範例：') }}</span>
             <button v-for="w in quickWishes" :key="w" type="button" class="btn btn-sm btn-outline-success rounded-pill bg-white" @click="applyAiAssist(w)">
                 {{ w }}
             </button>
@@ -617,29 +617,29 @@
         <button type="button" class="rpt-step-btn" :class="{ active: currentStep === 1, done: currentStep > 1 }" @click="currentStep = 1">
             <span class="rpt-step-num">1</span>
             <div>
-                <div class="fw-bold small">選擇業務資料表</div>
-                <div class="text-muted" style="font-size: 0.72rem;">穿梭框 + 自動關聯</div>
+                <div class="fw-bold small">{{ $t('Select Tables', '選擇業務資料表') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('Shuttle + Auto Join', '穿梭框 + 自動關聯') }}</div>
             </div>
         </button>
         <button type="button" class="rpt-step-btn" :class="{ active: currentStep === 2, done: currentStep > 2 }" @click="currentStep = 2">
             <span class="rpt-step-num">2</span>
             <div>
-                <div class="fw-bold small">挑選欄位與條件</div>
-                <div class="text-muted" style="font-size: 0.72rem;">排欄序 + 篩選卡片</div>
+                <div class="fw-bold small">{{ $t('Columns & Filters', '挑選欄位與條件') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('Order + Filter Cards', '排欄序 + 篩選卡片') }}</div>
             </div>
         </button>
         <button type="button" class="rpt-step-btn" :class="{ active: currentStep === 3, done: currentStep > 3 }" @click="currentStep = 3">
             <span class="rpt-step-num">3</span>
             <div>
-                <div class="fw-bold small">分組統計與排序</div>
-                <div class="text-muted" style="font-size: 0.72rem;">明細 / 彙總切換</div>
+                <div class="fw-bold small">{{ $t('Grouping & Sorting', '分組統計與排序') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('Detail / Summary Mode', '明細 / 彙總切換') }}</div>
             </div>
         </button>
         <button type="button" class="rpt-step-btn" :class="{ active: currentStep === 4 }" @click="goStep4AndPreview">
             <span class="rpt-step-num">4</span>
             <div>
-                <div class="fw-bold small">預覽、匯出與排程</div>
-                <div class="text-muted" style="font-size: 0.72rem;">Excel 下載 / RPA</div>
+                <div class="fw-bold small">{{ $t('Preview, Export & RPA', '預覽、匯出與排程') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('Excel Download / RPA', 'Excel 下載 / RPA') }}</div>
             </div>
         </button>
     </div>
