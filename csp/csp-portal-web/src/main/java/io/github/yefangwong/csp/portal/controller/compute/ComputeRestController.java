@@ -158,7 +158,7 @@ public class ComputeRestController {
     private GlobalContext buildContext(Authentication auth, HttpServletRequest request) {
         String email = (auth != null && auth.getName() != null) ? auth.getName() : "admin@cornelius.io";
         String clientIp = (request != null && request.getRemoteAddr() != null) ? request.getRemoteAddr() : "127.0.0.1";
-        return GlobalContext.of(email, "CORNELIUS-BI", clientIp, "ROLE_ADMIN");
+        return GlobalContext.of(email, "HRAIS", clientIp, "ROLE_ADMIN");
     }
 }
 

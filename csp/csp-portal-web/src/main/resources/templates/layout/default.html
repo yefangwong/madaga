@@ -35,7 +35,7 @@
     <!-- End Google Tag Manager -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Cornelius BI</title>
+    <title>HRAIS</title>
     <!-- LiveReload 自動熱重載腳本 (Safari / Chrome 免安裝擴充通用) -->
     <script src="http://localhost:35729/livereload.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.0/dist/jquery.min.js" crossorigin="anonymous"></script>
@@ -104,12 +104,11 @@
                 // Check if the link's path matches the current URL path
                 if (linkPath === currentPath) {
                     $(this).addClass('active'); // Add a class that marks the link as active
-                    var parentCollapse = $(this).closest('.collapse');
-                    if (parentCollapse.length) {
-                        parentCollapse.addClass('show');
-                        var toggleTrigger = $('[data-bs-target="#' + parentCollapse.attr('id') + '"]');
+                    $(this).parents('.collapse').each(function () {
+                        $(this).addClass('show');
+                        var toggleTrigger = $('[data-bs-target="#' + $(this).attr('id') + '"]');
                         toggleTrigger.attr('aria-expanded', 'true').removeClass('collapsed');
-                    }
+                    });
                 }
             });
         });
@@ -122,7 +121,7 @@
             style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
     <header class="navbar navbar-dark sticky-top bg-dark flex-md-nowrap p-0 shadow">
-        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-0 px-md-3" href="/dashboard/index">Cornelius BI</a>
+        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-0 px-md-3" href="/dashboard/index">HRAIS</a>
         <button class="navbar-toggler d-md-none collapsed" type="button" data-bs-toggle="collapse"
             data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false"
             aria-label="Toggle navigation">
@@ -158,7 +157,7 @@
                         <li class="nav-item">
                             <a class="nav-link" href="/manage/report/builder">
                                 <span data-feather="bar-chart-2"></span>
-                                智慧報表產生器
+                                報表管理
                             </a>
                         </li>
                         <li class="nav-item">
@@ -172,45 +171,6 @@
                                 <span data-feather="users"></span>
                                 部門管理
                             </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link d-flex justify-content-between align-items-center collapsed"
-                                data-bs-toggle="collapse" data-bs-target="#computeSubmenu" href="#computeSubmenu"
-                                role="button" aria-expanded="false" aria-controls="computeSubmenu">
-                                <span>
-                                    <span data-feather="cpu"></span>
-                                    AI 算力管理
-                                </span>
-                                <span data-feather="chevron-down" style="width: 14px; height: 14px;"></span>
-                            </a>
-                            <div class="collapse" id="computeSubmenu">
-                                <ul class="nav flex-column ps-3">
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1" href="/manage/compute/inventory">
-                                            <span data-feather="server"></span>
-                                            算力資源盤點
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1" href="/manage/compute/qos">
-                                            <span data-feather="activity"></span>
-                                            效能與 QoS 監控
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1" href="/manage/compute/faults">
-                                            <span data-feather="alert-triangle"></span>
-                                            告警與手動路由
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link py-1" href="/manage/compute/usage">
-                                            <span data-feather="pie-chart"></span>
-                                            用量與配額統計
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link d-flex justify-content-between align-items-center collapsed"
@@ -246,10 +206,64 @@
                             </div>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="/manage/semantic/workbench">
-                                <span data-feather="settings"></span>
-                                設定
+                            <a class="nav-link d-flex justify-content-between align-items-center collapsed"
+                                data-bs-toggle="collapse" data-bs-target="#systemSubmenu" href="#systemSubmenu"
+                                role="button" aria-expanded="false" aria-controls="systemSubmenu">
+                                <span>
+                                    <span data-feather="sliders"></span>
+                                    系統管理
+                                </span>
+                                <span data-feather="chevron-down" style="width: 14px; height: 14px;"></span>
                             </a>
+                            <div class="collapse" id="systemSubmenu">
+                                <ul class="nav flex-column ps-3">
+                                    <li class="nav-item">
+                                        <a class="nav-link py-1 d-flex justify-content-between align-items-center collapsed"
+                                            data-bs-toggle="collapse" data-bs-target="#computeSubmenu" href="#computeSubmenu"
+                                            role="button" aria-expanded="false" aria-controls="computeSubmenu">
+                                            <span>
+                                                <span data-feather="cpu"></span>
+                                                算力管理
+                                            </span>
+                                            <span data-feather="chevron-down" style="width: 14px; height: 14px;"></span>
+                                        </a>
+                                        <div class="collapse" id="computeSubmenu">
+                                            <ul class="nav flex-column ps-3">
+                                                <li class="nav-item">
+                                                    <a class="nav-link py-1" href="/manage/compute/inventory">
+                                                        <span data-feather="server"></span>
+                                                        資源盤點
+                                                    </a>
+                                                </li>
+                                                <li class="nav-item">
+                                                    <a class="nav-link py-1" href="/manage/compute/qos">
+                                                        <span data-feather="activity"></span>
+                                                        效能與 QoS 監控
+                                                    </a>
+                                                </li>
+                                                <li class="nav-item">
+                                                    <a class="nav-link py-1" href="/manage/compute/faults">
+                                                        <span data-feather="alert-triangle"></span>
+                                                        告警與手動路由
+                                                    </a>
+                                                </li>
+                                                <li class="nav-item">
+                                                    <a class="nav-link py-1" href="/manage/compute/usage">
+                                                        <span data-feather="pie-chart"></span>
+                                                        用量與配額統計
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-1" href="/manage/semantic/workbench">
+                                            <span data-feather="settings"></span>
+                                            設定
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
                         </li>
                     </ul>
 
