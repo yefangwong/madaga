@@ -602,7 +602,7 @@
 </head>
 
 <body>
-<div id="semantic-workbench-app">
+<div id="semantic-workbench-app" v-cloak>
     <!-- 設定頂部切換頁籤（做法 B：資料源與欄位定義 / 領域語意辭典 Ontology） -->
     <ul class="nav nav-tabs mt-3 mb-4">
         <li class="nav-item">
@@ -640,29 +640,29 @@
         <button type="button" class="sem-step-btn" :class="{ active: currentStep === 1, done: currentStep > 1 }" @click="currentStep = 1">
             <span class="sem-step-num">1</span>
             <div>
-                <div class="fw-bold small">連接資料庫</div>
-                <div class="text-muted" style="font-size: 0.72rem;">地端帳密加密連線</div>
+                <div class="fw-bold small">{{ $t('Connect Database', '連接資料庫') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('On-prem encrypted credentials', '地端帳密加密連線') }}</div>
             </div>
         </button>
         <button type="button" class="sem-step-btn" :class="{ active: currentStep === 2, done: currentStep > 2 }" @click="currentStep = 2">
             <span class="sem-step-num">2</span>
             <div>
-                <div class="fw-bold small">勾選萃取 Table</div>
-                <div class="text-muted" style="font-size: 0.72rem;">最小授權範圍選擇</div>
+                <div class="fw-bold small">{{ $t('Select Tables', '勾選定義 Table') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('Least-privilege table scope', '最小授權範圍選擇') }}</div>
             </div>
         </button>
         <button type="button" class="sem-step-btn" :class="{ active: currentStep === 3, done: currentStep > 3 }" @click="currentStep = 3">
             <span class="sem-step-num">3</span>
             <div>
-                <div class="fw-bold small">地端語意對照</div>
-                <div class="text-muted" style="font-size: 0.72rem;">雲端語意 vs 地端 ERD</div>
+                <div class="fw-bold small">{{ $t('Local MDL Mapping', '地端語意對照') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('Logical MDL vs Physical ERD', '雲端語意 vs 地端 ERD') }}</div>
             </div>
         </button>
         <button type="button" class="sem-step-btn" :class="{ active: currentStep === 4 }" @click="currentStep = 4">
             <span class="sem-step-num">4</span>
             <div>
-                <div class="fw-bold small">零外流推理沙盒</div>
-                <div class="text-muted" style="font-size: 0.72rem;">反查還原 + SQL Guard</div>
+                <div class="fw-bold small">{{ $t('Zero-ERD Sandbox', '零外流推理沙盒') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('Reverse Map + SQL Guard', '反查還原 + SQL Guard') }}</div>
             </div>
         </button>
     </div>
@@ -681,24 +681,24 @@
                         </span>
                         <span class="sem-pill" :class="ds.status === 'connected' ? 'sem-pill-safe' : 'sem-pill-muted'">
                             <i class="fa" :class="ds.status === 'connected' ? 'fa-check-circle' : 'fa-clock-o'"></i>
-                            {{ ds.status === 'connected' ? '已連線' : '未測試' }}
+                            {{ ds.status === 'connected' ? $t('Connected', '已連線') : $t('Untested', '未測試') }}
                         </span>
                     </div>
                     <div class="csp-dept-name">{{ ds.name }}</div>
                     <div class="csp-dept-meta flex-column align-items-start gap-1">
                         <span><i class="fa fa-link me-1"></i>{{ ds.host }}:{{ ds.port }} / {{ ds.database }}</span>
-                        <span><i class="fa fa-user-secret me-1"></i>帳號：{{ ds.username }}（密碼已加密）</span>
-                        <span><i class="fa fa-table me-1"></i>可掃描資料表：{{ ds.tables.length }} 張 · {{ ds.lastTested }}</span>
+                        <span><i class="fa fa-user-secret me-1"></i>{{ $t('User: ', '帳號：') }}{{ ds.username }} ({{ $t('password encrypted', '密碼已加密') }})</span>
+                        <span><i class="fa fa-table me-1"></i>{{ $t(ds.tables.length + ' scannable tables', '可掃描資料表：' + ds.tables.length + ' 張') }} · {{ ds.lastTested }}</span>
                     </div>
                 </div>
                 <div class="csp-dept-card-actions" @click.stop>
-                    <button type="button" class="csp-btn-icon" title="測試連線" @click="testConnection(ds)">
+                    <button type="button" class="csp-btn-icon" :title="$t('Test connection', '測試連線')" @click="testConnection(ds)">
                         <i class="fa fa-plug"></i>
                     </button>
-                    <button type="button" class="csp-btn-icon" title="編輯連線" @click="openEditDsDialog(ds)">
+                    <button type="button" class="csp-btn-icon" :title="$t('Edit connection', '編輯連線')" @click="openEditDsDialog(ds)">
                         <i class="fa fa-pencil"></i>
                     </button>
-                    <button type="button" class="csp-btn-icon danger" title="刪除資料源" @click="openDeleteDsDialog(ds)">
+                    <button type="button" class="csp-btn-icon danger" :title="$t('Delete data source', '刪除資料源')" @click="openDeleteDsDialog(ds)">
                         <i class="fa fa-trash"></i>
                     </button>
                 </div>
@@ -707,29 +707,29 @@
 
         <div class="d-flex justify-content-end" v-if="activeDatasource">
             <button type="button" class="csp-btn csp-btn-primary" @click="currentStep = 2">
-                使用「{{ activeDatasource.name }}」挑選資料表 <i class="fa fa-arrow-right ms-1"></i>
+                {{ $t('Select Tables from "' + activeDatasource.name + '"', '使用「' + activeDatasource.name + '」挑選資料表') }} <i class="fa fa-arrow-right ms-1"></i>
             </button>
         </div>
     </div>
 
-    <!-- ==================== STEP 2: 勾選資料表與地端萃取 ==================== -->
+    <!-- ==================== STEP 2: 勾選資料表與地端定義 ==================== -->
     <div v-if="currentStep === 2 && activeDatasource">
         <div class="csp-search-panel">
             <div class="row g-2 align-items-center">
                 <div class="col-12 col-md-6">
                     <div class="csp-input-group">
                         <i class="fa fa-search csp-input-icon"></i>
-                        <input type="text" class="csp-form-input" placeholder="搜尋資料表名稱或業務用途..." v-model="tableKeyword" />
+                        <input type="text" class="csp-form-input" :placeholder="$t('Search table name or business purpose...', '搜尋資料表名稱或業務用途...')" v-model="tableKeyword" />
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <button type="button" class="csp-btn csp-btn-secondary w-100" @click="selectAllTables(true)">
-                        <i class="fa fa-check-square-o"></i> 全部勾選
+                        <i class="fa fa-check-square-o"></i> {{ $t('Select All', '全部勾選') }}
                     </button>
                 </div>
                 <div class="col-6 col-md-3">
                     <button type="button" class="csp-btn csp-btn-secondary w-100" @click="selectAllTables(false)">
-                        <i class="fa fa-square-o"></i> 清除勾選
+                        <i class="fa fa-square-o"></i> {{ $t('Clear Selection', '清除勾選') }}
                     </button>
                 </div>
             </div>
@@ -747,13 +747,13 @@
                             <span class="sem-code">{{ tbl.name }}</span>
                         </label>
                         <span v-if="tbl.sensitive" class="sem-pill sem-pill-warn">
-                            <i class="fa fa-exclamation-circle"></i> 含敏感欄位
+                            <i class="fa fa-exclamation-circle"></i> {{ $t('Contains PII', '含敏感欄位') }}
                         </span>
                     </div>
                     <div class="csp-dept-name" style="font-size: 1rem;">{{ tbl.businessName }}</div>
                     <div class="csp-dept-meta mb-2">
-                        <span><i class="fa fa-columns me-1"></i>{{ tbl.columns.length }} 個欄位</span>
-                        <span><i class="fa fa-list-ol me-1"></i>約 {{ tbl.rowCount }} 筆</span>
+                        <span><i class="fa fa-columns me-1"></i>{{ $t(tbl.columns.length + ' columns', tbl.columns.length + ' 個欄位') }}</span>
+                        <span><i class="fa fa-list-ol me-1"></i>{{ $t('~' + tbl.rowCount + ' rows', '約 ' + tbl.rowCount + ' 筆') }}</span>
                     </div>
                     <div class="d-flex flex-wrap gap-1">
                         <span v-for="col in tbl.columns" :key="col.name" class="sem-code" style="font-size: 0.72rem;">
@@ -766,10 +766,10 @@
 
         <div class="d-flex justify-content-between align-items-center">
             <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 1">
-                <i class="fa fa-arrow-left"></i> 上一步
+                <i class="fa fa-arrow-left"></i> {{ $t('Previous', '上一步') }}
             </button>
             <button type="button" class="csp-btn csp-btn-primary" @click="extractLocalSemantics(true)">
-                <i class="fa fa-magic"></i> 於地端萃取語意（已選 {{ selectedTableCount }} 張表）
+                <i class="fa fa-magic"></i> {{ $t('Generate Local MDL (' + selectedTableCount + ' tables selected)', '產生本機語意定義（已選 ' + selectedTableCount + ' 張表）') }}
             </button>
         </div>
     </div>
@@ -782,9 +782,9 @@
                 <div class="sem-panel sem-panel-cloud">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="mb-0 fw-bold">
-                            <i class="fa fa-cloud text-primary me-1"></i> Logical MDL（脫敏語意，可送雲端 AI）
+                            <i class="fa fa-cloud text-primary me-1"></i> {{ $t('Logical MDL (Sanitized, Safe for AI)', 'Logical MDL（脫敏語意，可送雲端 AI）') }}
                         </h5>
-                        <span class="sem-pill sem-pill-cloud">無 tableReference / 物理公式</span>
+                        <span class="sem-pill sem-pill-cloud">{{ $t('No tableReference / physical SQL', '無 tableReference / 物理公式') }}</span>
                     </div>
 
                     <div v-for="ent in extractedEntities" :key="ent.entityCode" class="sem-entity-box">
@@ -793,7 +793,7 @@
                                 <span class="sem-code fw-bold text-primary">{{ ent.entityCode }}</span>
                                 <input type="text" class="csp-form-input" style="height: 36px !important; padding-left: 12px;" v-model="ent.semanticName" />
                             </div>
-                            <button type="button" class="csp-btn-icon" title="儲存語意校正" @click="saveSemanticAdjustment(ent)">
+                            <button type="button" class="csp-btn-icon" :title="$t('Save semantic definition', '儲存語意校正')" @click="saveSemanticAdjustment(ent)">
                                 <i class="fa fa-save"></i>
                             </button>
                         </div>
@@ -811,7 +811,7 @@
                 <div class="sem-panel sem-panel-local">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="mb-0 fw-bold">
-                            <i class="fa fa-lock text-success me-1"></i> Physical MDL（地端 NLP2SQL Compiler 專用，永不離境）
+                            <i class="fa fa-lock text-success me-1"></i> {{ $t('Physical MDL (On-Premise Compiler Only)', 'Physical MDL（地端 NLP2SQL Compiler 專用，永不離境）') }}
                         </h5>
                         <span class="sem-pill sem-pill-safe">On-Premise MDL Vault</span>
                     </div>
@@ -838,10 +838,10 @@
 
         <div class="d-flex justify-content-between align-items-center">
             <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 2">
-                <i class="fa fa-arrow-left"></i> 重新勾選資料表
+                <i class="fa fa-arrow-left"></i> {{ $t('Back to Table Selection', '重新勾選資料表') }}
             </button>
             <button type="button" class="csp-btn csp-btn-primary" @click="currentStep = 4">
-                前往零外流推理沙盒 <i class="fa fa-arrow-right ms-1"></i>
+                {{ $t('Go to Zero-ERD Sandbox', '前往零外流推理沙盒') }} <i class="fa fa-arrow-right ms-1"></i>
             </button>
         </div>
     </div>
@@ -853,19 +853,19 @@
                 <div class="col-12 col-md-9">
                     <div class="csp-input-group">
                         <i class="fa fa-commenting-o csp-input-icon"></i>
-                        <input type="text" class="csp-form-input" placeholder="輸入自然語言查詢問題..." v-model="questionText" @keyup.enter="runZeroErdInference" />
+                        <input type="text" class="csp-form-input" :placeholder="$t('Enter natural language query...', '輸入自然語言查詢問題...')" v-model="questionText" @keyup.enter="runZeroErdInference" />
                     </div>
                 </div>
                 <div class="col-12 col-md-3">
                     <button type="button" class="csp-btn csp-btn-primary w-100" @click="runZeroErdInference" :disabled="isInferring">
                         <i class="fa" :class="isInferring ? 'fa-spinner fa-spin' : 'fa-shield'"></i>
-                        {{ isInferring ? '推理與查詢中...' : '執行安全推理' }}
+                        {{ isInferring ? $t('Running inference...', '推理與查詢中...') : $t('Run Safe Inference', '執行安全推理') }}
                     </button>
                 </div>
             </div>
             <div v-if="inferError" class="alert alert-danger py-2 px-3 small mb-2">{{ inferError }}</div>
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <span class="small text-muted">快捷範例：</span>
+                <span class="small text-muted">{{ $t('Quick examples:', '快捷範例：') }}</span>
                 <button v-for="q in sampleQuestions" :key="q" type="button" class="btn btn-sm btn-outline-secondary rounded-pill" @click="questionText = q; runZeroErdInference()">
                     {{ q }}
                 </button>
@@ -875,15 +875,15 @@
         <div v-if="inferenceResult" class="row g-3 mb-3">
             <div class="col-12 col-lg-4">
                 <div class="sem-panel sem-panel-cloud">
-                    <h6 class="fw-bold mb-2"><i class="fa fa-cloud-upload text-primary me-1"></i> 1. 送往雲端 AI 的脫敏 Payload</h6>
-                    <p class="small text-muted mb-2">僅含問題與抽象語意代號，無任何真實 Table/Column：</p>
+                    <h6 class="fw-bold mb-2"><i class="fa fa-cloud-upload text-primary me-1"></i> {{ $t('1. Sanitized Cloud Payload', '1. 送往雲端 AI 的脫敏 Payload') }}</h6>
+                    <p class="small text-muted mb-2">{{ $t('Contains only question and abstract codes — zero real table/column names:', '僅含問題與抽象語意代號，無任何真實 Table/Column：') }}</p>
                     <pre class="sem-pre" style="max-height: 280px;">{{ inferenceResult.cloudPayloadJson }}</pre>
                 </div>
             </div>
             <div class="col-12 col-lg-4">
                 <div class="sem-panel sem-panel-cloud">
-                    <h6 class="fw-bold mb-2"><i class="fa fa-cloud-download text-primary me-1"></i> 2. 雲端 AI 回傳之抽象 SQL</h6>
-                    <p class="small text-muted mb-2">雲端模型僅針對抽象代號產生邏輯查詢：</p>
+                    <h6 class="fw-bold mb-2"><i class="fa fa-cloud-download text-primary me-1"></i> {{ $t('2. Abstract Logical SQL', '2. 雲端 AI 回傳之抽象 SQL') }}</h6>
+                    <p class="small text-muted mb-2">{{ $t('Logical query generated against abstract symbols only:', '雲端模型僅針對抽象代號產生邏輯查詢：') }}</p>
                     <pre class="sem-pre">{{ inferenceResult.abstractSql }}</pre>
                 </div>
             </div>
@@ -892,15 +892,15 @@
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h6 class="fw-bold mb-0"><i class="fa fa-shield text-success me-1"></i> 3. NLP2SQL Compiler + LLM-SQL-Guard</h6>
                         <div class="d-flex align-items-center gap-1">
-                            <button v-if="isSqlModifiedByHuman" type="button" class="csp-btn-icon" title="還原為 AI 產出 SQL" @click="resetEditableSql">
+                            <button v-if="isSqlModifiedByHuman" type="button" class="csp-btn-icon" :title="$t('Restore generated SQL', '還原為 AI 產出 SQL')" @click="resetEditableSql">
                                 <i class="fa fa-undo"></i>
                             </button>
-                            <button type="button" class="csp-btn-icon" :title="isEditingSql ? '完成編輯' : '手動編輯 SQL'" @click="isEditingSql = !isEditingSql">
+                            <button type="button" class="csp-btn-icon" :title="isEditingSql ? $t('Finish editing', '完成編輯') : $t('Edit SQL manually', '手動編輯 SQL')" @click="isEditingSql = !isEditingSql">
                                 <i class="fa" :class="isEditingSql ? 'fa-check text-success' : 'fa-pencil'"></i>
                             </button>
                         </div>
                     </div>
-                    <p class="small text-muted mb-2">脫敏反查 ➔ NLP2SQL Compiler 展開 Physical MDL ➔ LLM-SQL-Guard 終檢：</p>
+                    <p class="small text-muted mb-2">{{ $t('Reverse Map ➔ NLP2SQL Compiler Physical MDL ➔ LLM-SQL-Guard Check:', '脫敏反查 ➔ NLP2SQL Compiler 展開 Physical MDL ➔ LLM-SQL-Guard 終檢：') }}</p>
 
                     <pre v-if="!isEditingSql" class="sem-pre mb-3">{{ editableSql }}</pre>
                     <textarea v-else class="sem-sql-editor mb-3" v-model="editableSql" spellcheck="false"></textarea>
@@ -910,7 +910,7 @@
                             <i class="fa fa-check-circle"></i> {{ chk }}
                         </span>
                         <span v-if="isSqlModifiedByHuman" class="sem-pill sem-pill-warn">
-                            <i class="fa fa-pencil"></i> 已由人工編輯 · 執行前將再次通過 LLM-SQL-Guard 複檢
+                            <i class="fa fa-pencil"></i> {{ $t('Edited by human · re-verified by LLM-SQL-Guard before execution', '已由人工編輯 · 執行前將再次通過 LLM-SQL-Guard 複檢') }}
                         </span>
                     </div>
 
@@ -918,12 +918,12 @@
                     <div class="sem-hitl-box">
                         <div class="small text-secondary mb-2">
                             <i class="fa fa-user-check text-primary me-1"></i>
-                            <strong>人工審核確認</strong>：請確認 SQL 正確（或點右上角 ✏️ 修改）後再執行查詢
+                            <strong>{{ $t('Human-in-the-Loop Approval', '人工審核確認') }}</strong>: {{ $t('Verify SQL (or click edit) before executing.', '請確認 SQL 正確（或點右上角 ✏️ 修改）後再執行查詢') }}
                         </div>
                         <div v-if="executeError" class="alert alert-danger py-2 px-3 small mb-2">{{ executeError }}</div>
                         <button type="button" class="csp-btn csp-btn-primary w-100" @click="confirmAndExecuteSql" :disabled="isExecutingSql">
                             <i class="fa" :class="isExecutingSql ? 'fa-spinner fa-spin' : 'fa-play-circle'"></i>
-                            {{ isExecutingSql ? '複檢與查詢中...' : '確認 SQL 並執行查詢' }}
+                            {{ isExecutingSql ? $t('Re-checking & executing...', '複檢與查詢中...') : $t('Approve SQL & Execute', '確認 SQL 並執行查詢') }}
                         </button>
                     </div>
                 </div>
@@ -933,14 +933,14 @@
                 <div class="sem-panel sem-panel-local">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <h6 class="fw-bold mb-0">
-                            <i class="fa fa-table text-success me-1"></i> 4. 地端資料庫真實查詢結果（SQLite dhf.sqlite）
+                            <i class="fa fa-table text-success me-1"></i> {{ $t('4. On-Premise Query Results (SQLite dhf.sqlite)', '4. 地端資料庫真實查詢結果（SQLite dhf.sqlite）') }}
                         </h6>
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <span v-for="chk in executionResult.guardChecks" :key="chk" class="sem-pill sem-pill-safe">
                                 <i class="fa fa-check-circle"></i> {{ chk }}
                             </span>
                             <span class="sem-pill sem-pill-cloud">
-                                共 {{ executionResult.rowCount }} 筆 · {{ executionResult.executionTimeMs }} ms
+                                {{ $t(executionResult.rowCount + ' rows · ' + executionResult.executionTimeMs + ' ms', '共 ' + executionResult.rowCount + ' 筆 · ' + executionResult.executionTimeMs + ' ms') }}
                             </span>
                         </div>
                     </div>
@@ -957,7 +957,7 @@
                                 </tr>
                                 <tr v-if="!executionResult.rows || executionResult.rows.length === 0">
                                     <td :colspan="executionResult.columns.length" class="text-center text-muted py-3 small">
-                                        查詢成功，但目前無符合條件的資料列
+                                        {{ $t('Query succeeded with 0 matching rows.', '查詢成功，但目前無符合條件的資料列') }}
                                     </td>
                                 </tr>
                             </tbody>
@@ -969,7 +969,7 @@
 
         <div class="d-flex justify-content-start">
             <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 3">
-                <i class="fa fa-arrow-left"></i> 返回語意對照
+                <i class="fa fa-arrow-left"></i> {{ $t('Back to MDL Mapping', '返回語意對照') }}
             </button>
         </div>
     </div>
@@ -981,23 +981,23 @@
             <div class="csp-dialog-header">
                 <h3 class="csp-dialog-title">
                     <i class="fa csp-text-primary" :class="dialogType === 'add' ? 'fa-plus-circle' : 'fa-pencil'"></i>
-                    {{ dialogTitle }}
+                    {{ dialogType === 'add' ? $t('Add Data Source', '新增資料源') : $t('Edit Data Source', '編輯資料源') }}
                 </h3>
-                <button type="button" class="csp-dialog-close" @click="closeDialog" aria-label="關閉">
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
                     <i class="fa fa-times"></i>
                 </button>
             </div>
             <div class="csp-dialog-body">
                 <div class="row g-3">
                     <div class="col-12 col-md-6">
-                        <label class="form-label text-secondary fw-bold small">資料源名稱</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Data Source Name', '資料源名稱') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-tag csp-input-icon"></i>
-                            <input type="text" class="csp-form-input" placeholder="例如：核心財務庫" v-model="dsForm.name" />
+                            <input type="text" class="csp-form-input" :placeholder="$t('e.g. Core HR DB', '例如：核心財務庫')" v-model="dsForm.name" />
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
-                        <label class="form-label text-secondary fw-bold small">資料庫引擎</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Database Engine', '資料庫引擎') }}</label>
                         <select class="csp-form-select" v-model="dsForm.dbType">
                             <option value="MySQL">MySQL</option>
                             <option value="PostgreSQL">PostgreSQL</option>
@@ -1007,46 +1007,46 @@
                         </select>
                     </div>
                     <div class="col-8">
-                        <label class="form-label text-secondary fw-bold small">主機位置 (Host)</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Host', '主機位置 (Host)') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-server csp-input-icon"></i>
                             <input type="text" class="csp-form-input" placeholder="127.0.0.1" v-model="dsForm.host" />
                         </div>
                     </div>
                     <div class="col-4">
-                        <label class="form-label text-secondary fw-bold small">連接埠 (Port)</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Port', '連接埠 (Port)') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-plug csp-input-icon"></i>
                             <input type="text" class="csp-form-input" placeholder="3306" v-model="dsForm.port" />
                         </div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label text-secondary fw-bold small">資料庫名稱 / Schema</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Database / Schema', '資料庫名稱 / Schema') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-database csp-input-icon"></i>
-                            <input type="text" class="csp-form-input" placeholder="例如：csp_prod_ro" v-model="dsForm.database" />
+                            <input type="text" class="csp-form-input" :placeholder="$t('e.g. csp_prod_ro', '例如：csp_prod_ro')" v-model="dsForm.database" />
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
-                        <label class="form-label text-secondary fw-bold small">唯讀帳號</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Read-Only Username', '唯讀帳號') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-user csp-input-icon"></i>
-                            <input type="text" class="csp-form-input" placeholder="建議使用 SELECT 唯讀帳號" v-model="dsForm.username" />
+                            <input type="text" class="csp-form-input" :placeholder="$t('SELECT-only user recommended', '建議使用 SELECT 唯讀帳號')" v-model="dsForm.username" />
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
-                        <label class="form-label text-secondary fw-bold small">連線密碼（EncryptUtil 加密儲存）</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Password (Encrypted via EncryptUtil)', '連線密碼（EncryptUtil 加密儲存）') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-key csp-input-icon"></i>
-                            <input type="password" class="csp-form-input" autocomplete="new-password" placeholder="僅送往地端加密保存" v-model="dsForm.password" />
+                            <input type="password" class="csp-form-input" autocomplete="new-password" :placeholder="$t('Encrypted & stored locally only', '僅送往地端加密保存')" v-model="dsForm.password" />
                         </div>
                     </div>
                 </div>
             </div>
             <div class="csp-dialog-footer">
-                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">取消</button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
                 <button type="button" class="csp-btn csp-btn-primary" @click="submitDsForm">
-                    <i class="fa fa-check"></i> 儲存連線
+                    <i class="fa fa-check"></i> {{ $t('Save Connection', '儲存連線') }}
                 </button>
             </div>
         </div>
@@ -1056,23 +1056,23 @@
             <div class="csp-dialog-header">
                 <h3 class="csp-dialog-title text-danger">
                     <i class="fa fa-exclamation-triangle"></i>
-                    {{ dialogTitle }}
+                    {{ $t('Confirm Delete Data Source', '確認刪除資料源') }}
                 </h3>
-                <button type="button" class="csp-dialog-close" @click="closeDialog" aria-label="關閉">
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
                     <i class="fa fa-times"></i>
                 </button>
             </div>
             <div class="csp-dialog-body" v-if="deletingDs">
-                <p class="text-secondary mb-2">確定要刪除此資料源與其地端語意字典嗎？</p>
+                <p class="text-secondary mb-2">{{ $t('Are you sure you want to delete this data source and its local semantic dictionary?', '確定要刪除此資料源與其地端語意字典嗎？') }}</p>
                 <div class="p-3 bg-light rounded border">
                     <div class="fw-bold text-dark">{{ deletingDs.name }}</div>
                     <div class="text-muted small">{{ deletingDs.dbType }} · {{ deletingDs.host }}/{{ deletingDs.database }}</div>
                 </div>
             </div>
             <div class="csp-dialog-footer">
-                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">取消</button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
                 <button type="button" class="csp-btn csp-btn-danger" @click="confirmDeleteDs">
-                    <i class="fa fa-trash"></i> 確認刪除
+                    <i class="fa fa-trash"></i> {{ $t('Delete', '確認刪除') }}
                 </button>
             </div>
         </div>

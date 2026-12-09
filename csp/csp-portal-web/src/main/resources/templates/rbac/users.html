@@ -228,9 +228,9 @@
                         return src.substring(0, 1).toUpperCase();
                     },
                     stateLabel: function (state) {
-                        if (state === 1) return "啟用中";
-                        if (state === 2) return "已鎖定";
-                        return "已禁用";
+                        if (state === 1) return this.$t("Active", "啟用中");
+                        if (state === 2) return this.$t("Locked", "已鎖定");
+                        return this.$t("Disabled", "已禁用");
                     },
                     stateClass: function (state) {
                         if (state === 1) return "rbac-status-active";
@@ -348,7 +348,7 @@
 </head>
 
 <body>
-<div id="rbac-users-app">
+<div id="rbac-users-app" v-cloak>
     <!-- 1. 頁面標題列 -->
     <div class="csp-page-header">
         <div>
@@ -374,26 +374,26 @@
                 <div class="col-12 col-md-5">
                     <div class="csp-input-group">
                         <i class="fa fa-search csp-input-icon"></i>
-                        <input type="text" class="csp-form-input" placeholder="搜尋帳號、暱稱或電話..." v-model="filter.keyword" />
+                        <input type="text" class="csp-form-input" :placeholder="$t('Search email, nickname, or phone...', '搜尋帳號、暱稱或電話...')" v-model="filter.keyword" />
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <select class="csp-form-select" v-model="filter.roleId">
-                        <option value="">所有角色</option>
+                        <option value="">{{ $t('All Roles', '所有角色') }}</option>
                         <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }} ({{ r.code }})</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-2">
                     <select class="csp-form-select" v-model="filter.state">
-                        <option value="">所有狀態</option>
-                        <option value="1">啟用中</option>
-                        <option value="0">已禁用</option>
-                        <option value="2">已鎖定</option>
+                        <option value="">{{ $t('All Statuses', '所有狀態') }}</option>
+                        <option value="1">{{ $t('Active', '啟用中') }}</option>
+                        <option value="0">{{ $t('Disabled', '已禁用') }}</option>
+                        <option value="2">{{ $t('Locked', '已鎖定') }}</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-2">
                     <button type="button" class="csp-btn csp-btn-secondary w-100" @click="resetFilter">
-                        <i class="fa fa-undo" aria-hidden="true"></i> 重設
+                        <i class="fa fa-undo" aria-hidden="true"></i> {{ $t('Reset', '重設') }}
                     </button>
                 </div>
             </div>
@@ -431,22 +431,22 @@
                 <div class="rbac-meta-list">
                     <span><i class="fa fa-building-o me-1"></i>{{ deptNameById(u.departmentId) }}</span>
                     <span><i class="fa fa-phone me-1"></i>{{ u.phone || '-' }}</span>
-                    <span class="text-truncate" :title="u.remark"><i class="fa fa-sticky-note-o me-1"></i>{{ u.remark || '無備註' }}</span>
+                    <span class="text-truncate" :title="u.remark"><i class="fa fa-sticky-note-o me-1"></i>{{ u.remark || $t('No remark', '無備註') }}</span>
                     <span><i class="fa fa-clock-o me-1"></i>{{ u.createTime }}</span>
                 </div>
             </div>
 
             <div class="csp-dept-card-actions" @click.stop>
-                <button type="button" class="csp-btn-icon" :title="u.state === 1 ? '禁用用戶' : '啟用/解鎖用戶'" @click="toggleState(u)">
+                <button type="button" class="csp-btn-icon" :title="u.state === 1 ? $t('Disable user', '禁用用戶') : $t('Enable / Unlock user', '啟用/解鎖用戶')" @click="toggleState(u)">
                     <i class="fa" :class="u.state === 1 ? 'fa-ban' : 'fa-unlock'"></i>
                 </button>
-                <button type="button" class="csp-btn-icon" title="重設密碼" @click="openResetPwdDialog(u)">
+                <button type="button" class="csp-btn-icon" :title="$t('Reset password', '重設密碼')" @click="openResetPwdDialog(u)">
                     <i class="fa fa-key"></i>
                 </button>
-                <button type="button" class="csp-btn-icon" title="編輯用戶" @click="openEditDialog(u)">
+                <button type="button" class="csp-btn-icon" :title="$t('Edit user', '編輯用戶')" @click="openEditDialog(u)">
                     <i class="fa fa-pencil"></i>
                 </button>
-                <button type="button" class="csp-btn-icon danger" title="刪除用戶" @click="openDeleteDialog(u)">
+                <button type="button" class="csp-btn-icon danger" :title="$t('Delete user', '刪除用戶')" @click="openDeleteDialog(u)">
                     <i class="fa fa-trash"></i>
                 </button>
             </div>
@@ -454,7 +454,7 @@
 
         <div v-if="filteredUsers.length === 0" class="text-center py-5 col-12 text-muted">
             <i class="fa fa-users fa-3x mb-3 text-secondary"></i>
-            <p class="mb-0">查無符合條件的用戶，請調整搜尋條件或新增用戶</p>
+            <p class="mb-0">{{ $t('No matching users found. Adjust filters or add a user.', '查無符合條件的用戶，請調整搜尋條件或新增用戶') }}</p>
         </div>
     </div>
 
@@ -465,68 +465,68 @@
             <div class="csp-dialog-header">
                 <h3 class="csp-dialog-title">
                     <i class="fa csp-text-primary" :class="dialogType === 'add' ? 'fa-user-plus' : 'fa-pencil'"></i>
-                    {{ dialogTitle }}
+                    {{ dialogType === 'add' ? $t('Add User', '新增用戶') : $t('Edit User', '編輯用戶資料') }}
                 </h3>
-                <button type="button" class="csp-dialog-close" @click="closeDialog" aria-label="關閉">
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
                     <i class="fa fa-times"></i>
                 </button>
             </div>
             <div class="csp-dialog-body">
                 <div class="row g-3">
                     <div class="col-12 col-md-6">
-                        <label class="form-label text-secondary fw-bold small">登入帳號 (Email)</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Email (Login ID)', '登入帳號 (Email)') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-envelope-o csp-input-icon"></i>
                             <input type="email" class="csp-form-input" placeholder="user@madaga.com" v-model="userForm.username" :disabled="dialogType === 'edit'" />
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
-                        <label class="form-label text-secondary fw-bold small">顯示暱稱</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Display Name', '顯示暱稱') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-id-card-o csp-input-icon"></i>
-                            <input type="text" class="csp-form-input" placeholder="例如：王小明" v-model="userForm.nickname" />
+                            <input type="text" class="csp-form-input" :placeholder="$t('e.g. Alex Chen', '例如：王小明')" v-model="userForm.nickname" />
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
-                        <label class="form-label text-secondary fw-bold small">所屬角色</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Role', '所屬角色') }}</label>
                         <select class="csp-form-select" v-model="userForm.roleId">
                             <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }} ({{ r.code }})</option>
                         </select>
                     </div>
                     <div class="col-12 col-md-6">
-                        <label class="form-label text-secondary fw-bold small">所屬部門</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Department', '所屬部門') }}</label>
                         <select class="csp-form-select" v-model="userForm.departmentId">
                             <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
                         </select>
                     </div>
                     <div class="col-12 col-md-6">
-                        <label class="form-label text-secondary fw-bold small">聯絡電話</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Phone', '聯絡電話') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-phone csp-input-icon"></i>
                             <input type="text" class="csp-form-input" placeholder="09xx-xxx-xxx" v-model="userForm.phone" />
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
-                        <label class="form-label text-secondary fw-bold small">帳號狀態</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Account Status', '帳號狀態') }}</label>
                         <select class="csp-form-select" v-model="userForm.state">
-                            <option :value="1">啟用中</option>
-                            <option :value="0">已禁用</option>
-                            <option :value="2">已鎖定</option>
+                            <option :value="1">{{ $t('Active', '啟用中') }}</option>
+                            <option :value="0">{{ $t('Disabled', '已禁用') }}</option>
+                            <option :value="2">{{ $t('Locked', '已鎖定') }}</option>
                         </select>
                     </div>
                     <div class="col-12">
-                        <label class="form-label text-secondary fw-bold small">備註說明</label>
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Remark', '備註說明') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-sticky-note-o csp-input-icon"></i>
-                            <input type="text" class="csp-form-input" placeholder="備註用途..." v-model="userForm.remark" />
+                            <input type="text" class="csp-form-input" :placeholder="$t('Notes...', '備註用途...')" v-model="userForm.remark" />
                         </div>
                     </div>
                 </div>
             </div>
             <div class="csp-dialog-footer">
-                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">取消</button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
                 <button type="button" class="csp-btn csp-btn-primary" @click="submitUserForm">
-                    <i class="fa fa-check"></i> 確認儲存
+                    <i class="fa fa-check"></i> {{ $t('Save', '確認儲存') }}
                 </button>
             </div>
         </div>
@@ -536,23 +536,23 @@
             <div class="csp-dialog-header">
                 <h3 class="csp-dialog-title">
                     <i class="fa fa-key csp-text-primary"></i>
-                    {{ dialogTitle }}
+                    {{ $t('Reset Password', '重設密碼確認') }}
                 </h3>
-                <button type="button" class="csp-dialog-close" @click="closeDialog" aria-label="關閉">
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
                     <i class="fa fa-times"></i>
                 </button>
             </div>
             <div class="csp-dialog-body" v-if="targetUser">
-                <p class="text-secondary mb-2">系統將觸發安全的密碼重設流程（不於前端顯示明碼密碼）：</p>
+                <p class="text-secondary mb-2">{{ $t('Trigger a secure password reset flow (no plaintext password exposed in UI):', '系統將觸發安全的密碼重設流程（不於前端顯示明碼密碼）：') }}</p>
                 <div class="p-3 bg-light rounded border">
                     <div class="fw-bold text-dark">{{ targetUser.nickname }}</div>
                     <div class="text-muted small">{{ targetUser.username }}</div>
                 </div>
             </div>
             <div class="csp-dialog-footer">
-                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">取消</button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
                 <button type="button" class="csp-btn csp-btn-primary" @click="confirmResetPwd">
-                    <i class="fa fa-paper-plane"></i> 確認重設
+                    <i class="fa fa-paper-plane"></i> {{ $t('Confirm Reset', '確認重設') }}
                 </button>
             </div>
         </div>
@@ -562,23 +562,23 @@
             <div class="csp-dialog-header">
                 <h3 class="csp-dialog-title text-danger">
                     <i class="fa fa-exclamation-triangle"></i>
-                    {{ dialogTitle }}
+                    {{ $t('Confirm Delete User', '確認刪除用戶') }}
                 </h3>
-                <button type="button" class="csp-dialog-close" @click="closeDialog" aria-label="關閉">
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
                     <i class="fa fa-times"></i>
                 </button>
             </div>
             <div class="csp-dialog-body" v-if="targetUser">
-                <p class="text-secondary mb-2">確定要刪除此用戶帳號嗎？刪除後將撤銷其所有 Session 與 Remember-Me Token：</p>
+                <p class="text-secondary mb-2">{{ $t('Are you sure you want to delete this user? All active sessions and Remember-Me tokens will be revoked:', '確定要刪除此用戶帳號嗎？刪除後將撤銷其所有 Session 與 Remember-Me Token：') }}</p>
                 <div class="p-3 bg-light rounded border">
                     <div class="fw-bold text-dark">{{ targetUser.nickname }}</div>
                     <div class="text-muted small">{{ targetUser.username }}</div>
                 </div>
             </div>
             <div class="csp-dialog-footer">
-                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">取消</button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
                 <button type="button" class="csp-btn csp-btn-danger" @click="confirmDelete">
-                    <i class="fa fa-trash"></i> 確認刪除
+                    <i class="fa fa-trash"></i> {{ $t('Delete', '確認刪除') }}
                 </button>
             </div>
         </div>

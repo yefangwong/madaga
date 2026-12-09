@@ -57,6 +57,10 @@
     <link rel="stylesheet" th:href="@{'/dist/css/cornelius-ui.css'(t=${#dates.createNow().getTime()})}" />
     <link rel="stylesheet" th:href="@{'/css/style.css'(t=${#dates.createNow().getTime()})}" />
     <style>
+        [v-cloak] {
+            display: none !important;
+        }
+
         .bd-placeholder-img {
             font-size: 1.125rem;
             text-anchor: middle;

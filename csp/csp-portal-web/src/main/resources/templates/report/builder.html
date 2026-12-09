@@ -224,29 +224,36 @@
     </style>
     <script>
         $(function () {
+            var isZh = !!window.IS_ZH;
+            var t = function (enText, zhText) { return isZh ? zhText : enText; };
+
             new Vue({
                 el: "#report-builder-app",
                 data: {
                     currentStep: 1,
                     aiPrompt: "",
                     aiAssisted: false,
-                    quickWishes: [
+                    quickWishes: isZh ? [
                         "幫我查資訊部所有員工的工號、姓名和年齡，依年齡由大到小排序",
                         "統計每個部門的員工人數與平均年齡",
                         "列出所有女性員工的姓名、年齡與所屬部門"
+                    ] : [
+                        "List employee ID, name, and age in IT dept sorted by age descending",
+                        "Count employees and average age by department",
+                        "List all female employees with name, age, and department"
                     ],
-                    // 授權資料表目錄（業務中文名呈現，不要求懂實體 SQL）
+                    // 授權資料表目錄（業務名呈現，不要求懂實體 SQL）
                     tableCatalog: [
-                        { key: "employee", label: "員工主檔", desc: "員工工號、姓名、性別、年齡與所屬部門", badge: "人事核心" },
-                        { key: "department", label: "部門組織表", desc: "部門代碼與部門名稱", badge: "組織架構" }
+                        { key: "employee", label: t("Employees", "員工主檔"), desc: t("Employee ID, name, gender, age, and department", "員工工號、姓名、性別、年齡與所屬部門"), badge: t("HR Core", "人事核心") },
+                        { key: "department", label: t("Departments", "部門組織表"), desc: t("Department code and name", "部門代碼與部門名稱"), badge: t("Org Structure", "組織架構") }
                     ],
                     fieldCatalog: [
-                        { key: "employee.number", table: "employee", label: "員工工號", type: "number" },
-                        { key: "employee.name", table: "employee", label: "員工姓名", type: "text" },
-                        { key: "employee.gender", table: "employee", label: "性別", type: "dict", options: ["男", "女"] },
-                        { key: "employee.age", table: "employee", label: "年齡", type: "number" },
-                        { key: "department.number", table: "department", label: "部門代碼", type: "number" },
-                        { key: "department.name", table: "department", label: "部門名稱", type: "dict", options: ["資訊部", "財務部", "法務部"] }
+                        { key: "employee.number", table: "employee", label: t("Employee ID", "員工工號"), type: "number" },
+                        { key: "employee.name", table: "employee", label: t("Full Name", "員工姓名"), type: "text" },
+                        { key: "employee.gender", table: "employee", label: t("Gender", "性別"), type: "dict", options: ["男", "女"] },
+                        { key: "employee.age", table: "employee", label: t("Age", "年齡"), type: "number" },
+                        { key: "department.number", table: "department", label: t("Department Code", "部門代碼"), type: "number" },
+                        { key: "department.name", table: "department", label: t("Department Name", "部門名稱"), type: "dict", options: ["資訊部", "財務部", "法務部"] }
                     ],
                     // Step 1: 資料表穿梭框
                     selectedTables: ["employee", "department"],
@@ -261,13 +268,13 @@
                     reportMode: "detail", // detail | summary
                     groupByFields: ["department.name"],
                     metrics: [
-                        { fieldKey: "employee.id", aggregation: "COUNT", alias: "員工人數" }
+                        { fieldKey: "employee.id", aggregation: "COUNT", alias: t("Employee Count", "員工人數") }
                     ],
                     sorts: [
                         { fieldKey: "employee.age", direction: "DESC" }
                     ],
                     // Step 4: 預覽與匯出
-                    reportFileName: "20261209_企業分析報表",
+                    reportFileName: t("20261209_HRIS_Analytics_Report", "20261209_企業分析報表"),
                     previewLimit: 20,
                     isLoadingPreview: false,
                     previewError: "",
@@ -276,8 +283,8 @@
                     excelPreviewDialogVisible: false,
                     clientApprovedReport: false,
                     rpaDialogVisible: false,
-                    rpaSchedule: "每週一 08:30",
-                    rpaWebhookUrl: "https://rpa.internal.corp/hooks/cornelius-report",
+                    rpaSchedule: t("Every Monday 08:30", "每週一 08:30"),
+                    rpaWebhookUrl: "https://rpa.internal.corp/hooks/hris-report",
                     toast: { visible: false, message: "" },
                     toastTimer: null
                 },
@@ -312,7 +319,7 @@
                     metricFieldOptions: function () {
                         var list = this.allActiveFields.slice();
                         if (this.selectedTables.indexOf("employee") !== -1) {
-                            list.unshift({ key: "employee.id", table: "employee", label: "員工筆數 (ID)", type: "number" });
+                            list.unshift({ key: "employee.id", table: "employee", label: t("Employee Records (ID)", "員工筆數 (ID)"), type: "number" });
                         }
                         return list;
                     },
@@ -340,43 +347,45 @@
                     applyAiAssist: function (promptText) {
                         var text = (promptText || this.aiPrompt || "").trim();
                         if (!text) {
-                            alert("請輸入您想查詢或產出的報表需求");
+                            alert(this.$t("Please describe the report you want to generate.", "請輸入您想查詢或產出的報表需求"));
                             return;
                         }
+                        var lower = text.toLowerCase();
                         this.aiPrompt = text;
                         this.aiAssisted = true;
                         this.selectedTables = ["employee", "department"];
                         this.filters = [];
 
-                        if (text.indexOf("統計") !== -1 || text.indexOf("人數") !== -1 || text.indexOf("平均") !== -1) {
+                        if (text.indexOf("統計") !== -1 || text.indexOf("人數") !== -1 || text.indexOf("平均") !== -1
+                                || lower.indexOf("count") !== -1 || lower.indexOf("average") !== -1 || lower.indexOf("avg") !== -1) {
                             this.reportMode = "summary";
                             this.groupByFields = ["department.name"];
                             this.metrics = [
-                                { fieldKey: "employee.id", aggregation: "COUNT", alias: "員工人數" },
-                                { fieldKey: "employee.age", aggregation: "AVG", alias: "平均年齡" }
+                                { fieldKey: "employee.id", aggregation: "COUNT", alias: this.$t("Employee Count", "員工人數") },
+                                { fieldKey: "employee.age", aggregation: "AVG", alias: this.$t("Avg Age", "平均年齡") }
                             ];
                             this.sorts = [{ fieldKey: "department.name", direction: "ASC" }];
-                            this.reportFileName = "20261209_各部門人數與年齡統計表";
+                            this.reportFileName = this.$t("20261209_Dept_Headcount_Age_Summary", "20261209_各部門人數與年齡統計表");
                         } else {
                             this.reportMode = "detail";
                             this.selectedColumns = ["employee.number", "employee.name", "employee.gender", "employee.age", "department.name"];
-                            if (text.indexOf("資訊") !== -1) {
+                            if (text.indexOf("資訊") !== -1 || lower.indexOf("it ") !== -1 || lower.indexOf("it dept") !== -1) {
                                 this.filters.push({ fieldKey: "department.name", operator: "EQ", value: "資訊部" });
-                                this.reportFileName = "20261209_資訊部員工名單";
-                            } else if (text.indexOf("財務") !== -1) {
+                                this.reportFileName = this.$t("20261209_IT_Dept_Employees", "20261209_資訊部員工名單");
+                            } else if (text.indexOf("財務") !== -1 || lower.indexOf("finance") !== -1) {
                                 this.filters.push({ fieldKey: "department.name", operator: "EQ", value: "財務部" });
-                                this.reportFileName = "20261209_財務部員工名單";
-                            } else if (text.indexOf("法務") !== -1) {
+                                this.reportFileName = this.$t("20261209_Finance_Dept_Employees", "20261209_財務部員工名單");
+                            } else if (text.indexOf("法務") !== -1 || lower.indexOf("legal") !== -1) {
                                 this.filters.push({ fieldKey: "department.name", operator: "EQ", value: "法務部" });
-                                this.reportFileName = "20261209_法務部員工名單";
+                                this.reportFileName = this.$t("20261209_Legal_Dept_Employees", "20261209_法務部員工名單");
                             }
-                            if (text.indexOf("女") !== -1) {
+                            if (text.indexOf("女") !== -1 || lower.indexOf("female") !== -1) {
                                 this.filters.push({ fieldKey: "employee.gender", operator: "EQ", value: "女" });
-                                this.reportFileName = "20261209_女性員工名單";
-                            } else if (text.indexOf("男") !== -1) {
+                                this.reportFileName = this.$t("20261209_Female_Employees", "20261209_女性員工名單");
+                            } else if (text.indexOf("男") !== -1 || lower.indexOf("male") !== -1) {
                                 this.filters.push({ fieldKey: "employee.gender", operator: "EQ", value: "男" });
                             }
-                            if (text.indexOf("大到小") !== -1 || text.indexOf("降冪") !== -1) {
+                            if (text.indexOf("大到小") !== -1 || text.indexOf("降冪") !== -1 || lower.indexOf("desc") !== -1) {
                                 this.sorts = [{ fieldKey: "employee.age", direction: "DESC" }];
                             } else {
                                 this.sorts = [{ fieldKey: "employee.number", direction: "ASC" }];
@@ -385,7 +394,7 @@
 
                         this.currentStep = 4;
                         this.runPreview();
-                        this.showToast("AI 填空秘書已自動配置穿梭框與條件，並產生即時預覽（可回 Step 1~3 微調）");
+                        this.showToast(this.$t("AI prefill applied and live preview generated (fine-tune in Steps 1–3).", "AI 填空秘書已自動配置穿梭框與條件，並產生即時預覽（可回 Step 1~3 微調）"));
                     },
                     // Step 1 穿梭框操作
                     addTable: function (key) {
@@ -463,7 +472,7 @@
                     },
                     // Step 3 指標與排序
                     addMetricRow: function () {
-                        this.metrics.push({ fieldKey: "employee.age", aggregation: "AVG", alias: "平均年齡" });
+                        this.metrics.push({ fieldKey: "employee.age", aggregation: "AVG", alias: this.$t("Avg Age", "平均年齡") });
                     },
                     removeMetricRow: function (idx) {
                         this.metrics.splice(idx, 1);
@@ -502,14 +511,14 @@
                                     self.previewResult = body.data;
                                 } else {
                                     self.previewResult = null;
-                                    self.previewError = (body && body.message) ? body.message : "報表預覽失敗";
+                                    self.previewError = (body && body.message) ? body.message : self.$t("Report preview failed.", "報表預覽失敗");
                                 }
                             })
                             .catch(function (err) {
                                 self.previewResult = null;
                                 self.previewError = (err.response && err.response.data && err.response.data.message)
                                     ? err.response.data.message
-                                    : "呼叫報表預覽 API 失敗";
+                                    : self.$t("Failed to call report preview API.", "呼叫報表預覽 API 失敗");
                             })
                             .finally(function () {
                                 self.isLoadingPreview = false;
@@ -517,7 +526,7 @@
                     },
                     openExcelPreviewDialog: function () {
                         if (!this.previewResult || !this.previewResult.columns || this.previewResult.columns.length === 0) {
-                            alert("請先執行預覽取得報表資料");
+                            alert(this.$t("Please run preview first to load report data.", "請先執行預覽取得報表資料"));
                             return;
                         }
                         this.clientApprovedReport = false;
@@ -525,7 +534,7 @@
                     },
                     approveAndDownloadExcel: function () {
                         if (!this.clientApprovedReport) {
-                            alert("請先勾選同意採用此報表預覽結果");
+                            alert(this.$t("Please confirm approval of the preview before downloading.", "請先勾選同意採用此報表預覽結果"));
                             return;
                         }
                         this.excelPreviewDialogVisible = false;
@@ -533,7 +542,7 @@
                     },
                     approveAndOpenRpa: function () {
                         if (!this.clientApprovedReport) {
-                            alert("請先勾選同意採用此報表預覽結果");
+                            alert(this.$t("Please confirm approval of the preview before dispatching to RPA.", "請先勾選同意採用此報表預覽結果"));
                             return;
                         }
                         this.excelPreviewDialogVisible = false;
@@ -541,7 +550,7 @@
                     },
                     downloadExcelCsv: function () {
                         if (!this.previewResult || !this.previewResult.columns || this.previewResult.columns.length === 0) {
-                            alert("請先執行預覽取得報表資料");
+                            alert(this.$t("Please run preview first to load report data.", "請先執行預覽取得報表資料"));
                             return;
                         }
                         var lines = [];
@@ -557,15 +566,15 @@
                         var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
                         var link = document.createElement("a");
                         link.href = URL.createObjectURL(blob);
-                        link.download = (this.reportFileName || "Cornelius_BI_Report") + ".csv";
+                        link.download = (this.reportFileName || "HRIS_Report") + ".csv";
                         document.body.appendChild(link);
                         link.click();
                         document.body.removeChild(link);
-                        this.showToast("已匯出報表檔案：" + link.download);
+                        this.showToast(this.$t("Exported report file: ", "已匯出報表檔案：") + link.download);
                     },
                     submitRpaSchedule: function () {
                         this.rpaDialogVisible = false;
-                        this.showToast("已建立 RPA 自動化報表排程（" + this.rpaSchedule + "）");
+                        this.showToast(this.$t("RPA schedule saved (", "已建立 RPA 自動化報表排程（") + this.rpaSchedule + this.$t(")", "）"));
                     }
                 }
             });
@@ -574,7 +583,7 @@
 </head>
 
 <body>
-<div id="report-builder-app">
+<div id="report-builder-app" v-cloak>
     <!-- 1. 頁首（複用 CorneliusUI .csp-page-header） -->
     <div class="csp-page-header">
         <div>
@@ -606,7 +615,7 @@
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="small text-muted">{{ $t('Quick examples:', '快捷許願範例：') }}</span>
-            <button v-for="w in quickWishes" :key="w" type="button" class="btn btn-sm btn-outline-success rounded-pill bg-white" @click="applyAiAssist(w)">
+            <button v-for="w in quickWishes" :key="w" type="button" class="btn btn-sm btn-outline-success rounded-pill" @click="applyAiAssist(w)">
                 {{ w }}
             </button>
         </div>
@@ -648,7 +657,7 @@
     <div v-if="currentStep === 1">
         <div class="rpt-shuttle-grid">
             <div class="rpt-shuttle-box">
-                <div class="fw-bold small text-secondary">可用授權業務表 ({{ availableTables.length }})</div>
+                <div class="fw-bold small text-secondary">{{ $t('Available Authorized Tables', '可用授權業務表') }} ({{ availableTables.length }})</div>
                 <div class="rpt-shuttle-list">
                     <div v-for="t in availableTables" :key="t.key"
                          class="rpt-shuttle-item"
@@ -661,29 +670,29 @@
                         </div>
                         <span class="rpt-pill rpt-pill-blue">{{ t.badge }}</span>
                     </div>
-                    <div v-if="availableTables.length === 0" class="text-center text-muted small py-4">所有授權業務表皆已加入</div>
+                    <div v-if="availableTables.length === 0" class="text-center text-muted small py-4">{{ $t('All authorized tables have been added.', '所有授權業務表皆已加入') }}</div>
                 </div>
             </div>
 
             <div class="rpt-shuttle-mid">
                 <button type="button" class="csp-btn csp-btn-primary" @click="addAllTables" :disabled="availableTables.length === 0">
-                    全部加入 <i class="fa fa-angle-double-right"></i>
+                    {{ $t('Add All', '全部加入') }} <i class="fa fa-angle-double-right"></i>
                 </button>
                 <button type="button" class="csp-btn csp-btn-primary" @click="addTable()" :disabled="!pickedLeftTable">
-                    加入 <i class="fa fa-arrow-right"></i>
+                    {{ $t('Add', '加入') }} <i class="fa fa-arrow-right"></i>
                 </button>
                 <button type="button" class="csp-btn csp-btn-secondary" @click="removeTable()" :disabled="!pickedRightTable">
-                    <i class="fa fa-arrow-left"></i> 移除
+                    <i class="fa fa-arrow-left"></i> {{ $t('Remove', '移除') }}
                 </button>
                 <button type="button" class="csp-btn csp-btn-secondary" @click="removeAllTables" :disabled="selectedTables.length === 0">
-                    <i class="fa fa-angle-double-left"></i> 全部移除
+                    <i class="fa fa-angle-double-left"></i> {{ $t('Remove All', '全部移除') }}
                 </button>
             </div>
 
             <div class="rpt-shuttle-box" :class="{ 'rpt-ai-glow': aiAssisted }">
                 <div class="d-flex justify-content-between align-items-center">
-                    <span class="fw-bold small text-dark">已選報表資料表 ({{ chosenTableObjects.length }})</span>
-                    <span v-if="aiAssisted" class="rpt-pill rpt-pill-mint"><i class="fa fa-magic"></i> AI 已預選</span>
+                    <span class="fw-bold small text-dark">{{ $t('Selected Tables', '已選報表資料表') }} ({{ chosenTableObjects.length }})</span>
+                    <span v-if="aiAssisted" class="rpt-pill rpt-pill-mint"><i class="fa fa-magic"></i> {{ $t('AI Preselected', 'AI 已預選') }}</span>
                 </div>
                 <div class="rpt-shuttle-list">
                     <div v-for="t in chosenTableObjects" :key="t.key"
@@ -703,16 +712,16 @@
 
         <div class="rpt-join-bar" v-if="selectedTables.indexOf('employee') !== -1 && selectedTables.indexOf('department') !== -1">
             <i class="fa fa-link"></i>
-            <strong>自動關聯預覽 (Join Topology)：</strong>
-            <span class="badge bg-success">員工主檔</span>
-            <span>──(所屬部門自動關聯)──▶</span>
-            <span class="badge bg-primary">部門組織表</span>
-            <span class="small text-muted ms-auto">系統已依地端安全語意模型自動連結，無須手寫 JOIN</span>
+            <strong>{{ $t('Auto Join Preview (Join Topology):', '自動關聯預覽 (Join Topology)：') }}</strong>
+            <span class="badge bg-success">{{ $t('Employees', '員工主檔') }}</span>
+            <span>{{ $t('──(auto department join)──▶', '──(所屬部門自動關聯)──▶') }}</span>
+            <span class="badge bg-primary">{{ $t('Departments', '部門組織表') }}</span>
+            <span class="small text-muted ms-auto">{{ $t('Linked automatically via local semantic model — no manual JOIN required', '系統已依地端安全語意模型自動連結，無須手寫 JOIN') }}</span>
         </div>
 
         <div class="d-flex justify-content-end mt-3">
             <button type="button" class="csp-btn csp-btn-primary" @click="currentStep = 2" :disabled="selectedTables.length === 0">
-                下一步：挑選欄位與篩選條件 <i class="fa fa-arrow-right ms-1"></i>
+                {{ $t('Next: Columns & Filters', '下一步：挑選欄位與篩選條件') }} <i class="fa fa-arrow-right ms-1"></i>
             </button>
         </div>
     </div>
@@ -721,7 +730,7 @@
     <div v-if="currentStep === 2">
         <div class="rpt-shuttle-grid mb-3">
             <div class="rpt-shuttle-box">
-                <div class="fw-bold small text-secondary">可選欄位 ({{ availableFields.length }})</div>
+                <div class="fw-bold small text-secondary">{{ $t('Available Columns', '可選欄位') }} ({{ availableFields.length }})</div>
                 <div class="rpt-shuttle-list">
                     <div v-for="f in availableFields" :key="f.key"
                          class="rpt-shuttle-item"
@@ -729,30 +738,30 @@
                          @click="pickedLeftField = f.key"
                          @dblclick="addField(f.key)">
                         <span class="fw-bold small text-dark">{{ f.label }}</span>
-                        <span class="text-muted" style="font-size: 0.74rem;">{{ f.table === 'employee' ? '員工主檔' : '部門組織表' }}</span>
+                        <span class="text-muted" style="font-size: 0.74rem;">{{ f.table === 'employee' ? $t('Employees', '員工主檔') : $t('Departments', '部門組織表') }}</span>
                     </div>
                 </div>
             </div>
 
             <div class="rpt-shuttle-mid">
                 <button type="button" class="csp-btn csp-btn-primary" @click="addAllFields" :disabled="availableFields.length === 0">
-                    全部加入 <i class="fa fa-angle-double-right"></i>
+                    {{ $t('Add All', '全部加入') }} <i class="fa fa-angle-double-right"></i>
                 </button>
                 <button type="button" class="csp-btn csp-btn-primary" @click="addField()" :disabled="!pickedLeftField">
-                    加入 <i class="fa fa-arrow-right"></i>
+                    {{ $t('Add', '加入') }} <i class="fa fa-arrow-right"></i>
                 </button>
                 <button type="button" class="csp-btn csp-btn-secondary" @click="removeField()" :disabled="!pickedRightField">
-                    <i class="fa fa-arrow-left"></i> 移除
+                    <i class="fa fa-arrow-left"></i> {{ $t('Remove', '移除') }}
                 </button>
                 <button type="button" class="csp-btn csp-btn-secondary" @click="removeAllFields" :disabled="selectedColumns.length === 0">
-                    <i class="fa fa-angle-double-left"></i> 全部移除
+                    <i class="fa fa-angle-double-left"></i> {{ $t('Remove All', '全部移除') }}
                 </button>
             </div>
 
             <div class="rpt-shuttle-box" :class="{ 'rpt-ai-glow': aiAssisted }">
                 <div class="d-flex justify-content-between align-items-center">
-                    <span class="fw-bold small text-dark">已選輸出欄位 · Excel 欄序 ({{ chosenFieldObjects.length }})</span>
-                    <span v-if="aiAssisted" class="rpt-pill rpt-pill-mint"><i class="fa fa-magic"></i> AI 已預選</span>
+                    <span class="fw-bold small text-dark">{{ $t('Selected Columns · Excel Order', '已選輸出欄位 · Excel 欄序') }} ({{ chosenFieldObjects.length }})</span>
+                    <span v-if="aiAssisted" class="rpt-pill rpt-pill-mint"><i class="fa fa-magic"></i> {{ $t('AI Preselected', 'AI 已預選') }}</span>
                 </div>
                 <div class="rpt-shuttle-list">
                     <div v-for="(f, idx) in chosenFieldObjects" :key="f.key"
@@ -764,9 +773,9 @@
                             <span class="fw-bold small text-dark">{{ f.label }}</span>
                         </div>
                         <div class="d-flex align-items-center gap-1" @click.stop>
-                            <button type="button" class="csp-btn-icon" title="上移" @click="moveField(idx, -1)" :disabled="idx === 0"><i class="fa fa-arrow-up"></i></button>
-                            <button type="button" class="csp-btn-icon" title="下移" @click="moveField(idx, 1)" :disabled="idx === chosenFieldObjects.length - 1"><i class="fa fa-arrow-down"></i></button>
-                            <button type="button" class="csp-btn-icon danger" title="移除" @click="removeField(f.key)"><i class="fa fa-times"></i></button>
+                            <button type="button" class="csp-btn-icon" :title="$t('Move up', '上移')" @click="moveField(idx, -1)" :disabled="idx === 0"><i class="fa fa-arrow-up"></i></button>
+                            <button type="button" class="csp-btn-icon" :title="$t('Move down', '下移')" @click="moveField(idx, 1)" :disabled="idx === chosenFieldObjects.length - 1"><i class="fa fa-arrow-down"></i></button>
+                            <button type="button" class="csp-btn-icon danger" :title="$t('Remove', '移除')" @click="removeField(f.key)"><i class="fa fa-times"></i></button>
                         </div>
                     </div>
                 </div>
@@ -776,12 +785,12 @@
         <!-- 結構化篩選條件卡片 -->
         <div class="rpt-panel" :class="{ 'rpt-ai-glow': aiAssisted && filters.length > 0 }">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0"><i class="fa fa-filter csp-text-primary me-1"></i> 篩選條件（不需寫 WHERE）</h6>
+                <h6 class="fw-bold mb-0"><i class="fa fa-filter csp-text-primary me-1"></i> {{ $t('Filters (No WHERE SQL Needed)', '篩選條件（不需寫 WHERE）') }}</h6>
                 <button type="button" class="csp-btn csp-btn-secondary btn-sm" @click="addFilterRow">
-                    <i class="fa fa-plus"></i> 新增篩選條件
+                    <i class="fa fa-plus"></i> {{ $t('Add Filter', '新增篩選條件') }}
                 </button>
             </div>
-            <div v-if="filters.length === 0" class="text-muted small py-2">目前未設定篩選條件，將查詢全部資料。</div>
+            <div v-if="filters.length === 0" class="text-muted small py-2">{{ $t('No filters configured — all matching rows will be queried.', '目前未設定篩選條件，將查詢全部資料。') }}</div>
             <div v-for="(flt, idx) in filters" :key="'flt-' + idx" class="row g-2 align-items-center mb-2">
                 <div class="col-12 col-md-4">
                     <select class="csp-form-select" v-model="flt.fieldKey">
@@ -790,24 +799,24 @@
                 </div>
                 <div class="col-6 col-md-3">
                     <select class="csp-form-select" v-model="flt.operator">
-                        <option value="EQ">等於 (=)</option>
-                        <option value="NEQ">不等於 (!=)</option>
-                        <option value="CONTAINS">包含文字</option>
-                        <option value="GTE">大於等於 (>=)</option>
-                        <option value="GT">大於 (&gt;)</option>
-                        <option value="LTE">小於等於 (&lt;=)</option>
-                        <option value="LT">小於 (&lt;)</option>
+                        <option value="EQ">{{ $t('Equals (=)', '等於 (=)') }}</option>
+                        <option value="NEQ">{{ $t('Not Equals (!=)', '不等於 (!=)') }}</option>
+                        <option value="CONTAINS">{{ $t('Contains', '包含文字') }}</option>
+                        <option value="GTE">{{ $t('Greater or Equal (&gt;=)', '大於等於 (&gt;=)') }}</option>
+                        <option value="GT">{{ $t('Greater Than (&gt;)', '大於 (&gt;)') }}</option>
+                        <option value="LTE">{{ $t('Less or Equal (&lt;=)', '小於等於 (&lt;=)') }}</option>
+                        <option value="LT">{{ $t('Less Than (&lt;)', '小於 (&lt;)') }}</option>
                     </select>
                 </div>
                 <div class="col-5 col-md-4">
                     <select v-if="fieldMetaByKey(flt.fieldKey) && fieldMetaByKey(flt.fieldKey).type === 'dict'" class="csp-form-select" v-model="flt.value">
-                        <option value="">請選擇...</option>
+                        <option value="">{{ $t('Select...', '請選擇...') }}</option>
                         <option v-for="opt in fieldMetaByKey(flt.fieldKey).options" :key="opt" :value="opt">{{ opt }}</option>
                     </select>
-                    <input v-else type="text" class="csp-form-input" style="padding-left: 12px;" placeholder="輸入條件數值或文字..." v-model="flt.value" />
+                    <input v-else type="text" class="csp-form-input" style="padding-left: 12px;" :placeholder="$t('Enter value...', '輸入條件數值或文字...')" v-model="flt.value" />
                 </div>
                 <div class="col-1 text-end">
-                    <button type="button" class="csp-btn-icon danger" title="移除條件" @click="removeFilterRow(idx)">
+                    <button type="button" class="csp-btn-icon danger" :title="$t('Remove filter', '移除條件')" @click="removeFilterRow(idx)">
                         <i class="fa fa-trash"></i>
                     </button>
                 </div>
@@ -815,27 +824,27 @@
         </div>
 
         <div class="d-flex justify-content-between">
-            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 1"><i class="fa fa-arrow-left"></i> 上一步</button>
-            <button type="button" class="csp-btn csp-btn-primary" @click="currentStep = 3">下一步：分組統計與排序 <i class="fa fa-arrow-right ms-1"></i></button>
+            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 1"><i class="fa fa-arrow-left"></i> {{ $t('Previous', '上一步') }}</button>
+            <button type="button" class="csp-btn csp-btn-primary" @click="currentStep = 3">{{ $t('Next: Grouping & Sorting', '下一步：分組統計與排序') }} <i class="fa fa-arrow-right ms-1"></i></button>
         </div>
     </div>
 
     <!-- ==================== STEP 3: 分組統計與排序 ==================== -->
     <div v-if="currentStep === 3">
         <div class="rpt-panel">
-            <h6 class="fw-bold mb-3"><i class="fa fa-calculator csp-text-primary me-1"></i> 報表模式</h6>
+            <h6 class="fw-bold mb-3"><i class="fa fa-calculator csp-text-primary me-1"></i> {{ $t('Report Mode', '報表模式') }}</h6>
             <div class="d-flex flex-wrap gap-3 mb-3">
                 <label class="d-flex align-items-center gap-2 fw-bold" style="cursor: pointer;">
-                    <input type="radio" value="detail" v-model="reportMode" /> 明細清單報表（逐筆列出已選欄位）
+                    <input type="radio" value="detail" v-model="reportMode" /> {{ $t('Detail Listing (row-by-row selected columns)', '明細清單報表（逐筆列出已選欄位）') }}
                 </label>
                 <label class="d-flex align-items-center gap-2 fw-bold" style="cursor: pointer;">
-                    <input type="radio" value="summary" v-model="reportMode" /> 分組彙總報表（Group By + 統計指標）
+                    <input type="radio" value="summary" v-model="reportMode" /> {{ $t('Grouped Summary (Group By + Metrics)', '分組彙總報表（Group By + 統計指標）') }}
                 </label>
             </div>
 
             <div v-if="reportMode === 'summary'" class="border-top pt-3">
                 <div class="mb-3">
-                    <label class="form-label small fw-bold text-secondary">分組維度（依哪些欄位分組）</label>
+                    <label class="form-label small fw-bold text-secondary">{{ $t('Group By Dimensions', '分組維度（依哪些欄位分組）') }}</label>
                     <div class="d-flex flex-wrap gap-3">
                         <label v-for="f in allActiveFields" :key="'grp-' + f.key" class="small d-flex align-items-center gap-1" style="cursor: pointer;">
                             <input type="checkbox" :value="f.key" v-model="groupByFields" /> {{ f.label }}
@@ -844,17 +853,17 @@
                 </div>
                 <div>
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <label class="form-label small fw-bold text-secondary mb-0">統計指標（人數 / 平均 / 總和 / 最大 / 最小）</label>
-                        <button type="button" class="csp-btn csp-btn-secondary btn-sm" @click="addMetricRow"><i class="fa fa-plus"></i> 新增指標</button>
+                        <label class="form-label small fw-bold text-secondary mb-0">{{ $t('Metrics (Count / Avg / Sum / Max / Min)', '統計指標（人數 / 平均 / 總和 / 最大 / 最小）') }}</label>
+                        <button type="button" class="csp-btn csp-btn-secondary btn-sm" @click="addMetricRow"><i class="fa fa-plus"></i> {{ $t('Add Metric', '新增指標') }}</button>
                     </div>
                     <div v-for="(m, idx) in metrics" :key="'m-' + idx" class="row g-2 align-items-center mb-2">
                         <div class="col-4">
                             <select class="csp-form-select" v-model="m.aggregation">
-                                <option value="COUNT">筆數 (COUNT)</option>
-                                <option value="AVG">平均值 (AVG)</option>
-                                <option value="SUM">加總 (SUM)</option>
-                                <option value="MAX">最大值 (MAX)</option>
-                                <option value="MIN">最小值 (MIN)</option>
+                                <option value="COUNT">{{ $t('Count (COUNT)', '筆數 (COUNT)') }}</option>
+                                <option value="AVG">{{ $t('Average (AVG)', '平均值 (AVG)') }}</option>
+                                <option value="SUM">{{ $t('Sum (SUM)', '加總 (SUM)') }}</option>
+                                <option value="MAX">{{ $t('Max (MAX)', '最大值 (MAX)') }}</option>
+                                <option value="MIN">{{ $t('Min (MIN)', '最小值 (MIN)') }}</option>
                             </select>
                         </div>
                         <div class="col-4">
@@ -863,7 +872,7 @@
                             </select>
                         </div>
                         <div class="col-3">
-                            <input type="text" class="csp-form-input" style="padding-left: 12px;" placeholder="報表欄名" v-model="m.alias" />
+                            <input type="text" class="csp-form-input" style="padding-left: 12px;" :placeholder="$t('Column alias', '報表欄名')" v-model="m.alias" />
                         </div>
                         <div class="col-1 text-end">
                             <button type="button" class="csp-btn-icon danger" @click="removeMetricRow(idx)"><i class="fa fa-trash"></i></button>
@@ -875,8 +884,8 @@
 
         <div class="rpt-panel">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold mb-0"><i class="fa fa-sort-amount-desc csp-text-primary me-1"></i> 排序方式</h6>
-                <button type="button" class="csp-btn csp-btn-secondary btn-sm" @click="addSortRow"><i class="fa fa-plus"></i> 新增排序</button>
+                <h6 class="fw-bold mb-0"><i class="fa fa-sort-amount-desc csp-text-primary me-1"></i> {{ $t('Sorting', '排序方式') }}</h6>
+                <button type="button" class="csp-btn csp-btn-secondary btn-sm" @click="addSortRow"><i class="fa fa-plus"></i> {{ $t('Add Sort', '新增排序') }}</button>
             </div>
             <div v-for="(s, idx) in sorts" :key="'sort-' + idx" class="row g-2 align-items-center mb-2">
                 <div class="col-7">
@@ -886,8 +895,8 @@
                 </div>
                 <div class="col-4">
                     <select class="csp-form-select" v-model="s.direction">
-                        <option value="ASC">由小到大 (升冪)</option>
-                        <option value="DESC">由大到小 (降冪)</option>
+                        <option value="ASC">{{ $t('Ascending (ASC)', '由小到大 (升冪)') }}</option>
+                        <option value="DESC">{{ $t('Descending (DESC)', '由大到小 (降冪)') }}</option>
                     </select>
                 </div>
                 <div class="col-1 text-end">
@@ -897,8 +906,8 @@
         </div>
 
         <div class="d-flex justify-content-between">
-            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 2"><i class="fa fa-arrow-left"></i> 上一步</button>
-            <button type="button" class="csp-btn csp-btn-primary" @click="goStep4AndPreview">下一步：即時預覽與匯出 <i class="fa fa-play ms-1"></i></button>
+            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 2"><i class="fa fa-arrow-left"></i> {{ $t('Previous', '上一步') }}</button>
+            <button type="button" class="csp-btn csp-btn-primary" @click="goStep4AndPreview">{{ $t('Next: Live Preview & Export', '下一步：即時預覽與匯出') }} <i class="fa fa-play ms-1"></i></button>
         </div>
     </div>
 
@@ -907,26 +916,26 @@
         <div class="rpt-panel">
             <div class="row g-2 align-items-end mb-3">
                 <div class="col-12 col-md-5">
-                    <label class="form-label small fw-bold text-secondary">報表檔案名稱</label>
+                    <label class="form-label small fw-bold text-secondary">{{ $t('Report File Name', '報表檔案名稱') }}</label>
                     <div class="csp-input-group">
                         <i class="fa fa-file-excel-o csp-input-icon text-success"></i>
                         <input type="text" class="csp-form-input" v-model="reportFileName" />
                     </div>
                 </div>
                 <div class="col-6 col-md-2">
-                    <label class="form-label small fw-bold text-secondary">預覽筆數上限</label>
+                    <label class="form-label small fw-bold text-secondary">{{ $t('Preview Limit', '預覽筆數上限') }}</label>
                     <select class="csp-form-select" v-model.number="previewLimit" @change="runPreview">
-                        <option :value="10">前 10 筆</option>
-                        <option :value="20">前 20 筆</option>
-                        <option :value="50">前 50 筆</option>
+                        <option :value="10">{{ $t('Top 10 rows', '前 10 筆') }}</option>
+                        <option :value="20">{{ $t('Top 20 rows', '前 20 筆') }}</option>
+                        <option :value="50">{{ $t('Top 50 rows', '前 50 筆') }}</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-5 d-flex flex-wrap justify-content-md-end gap-2">
                     <button type="button" class="csp-btn csp-btn-secondary" @click="runPreview" :disabled="isLoadingPreview">
-                        <i class="fa" :class="isLoadingPreview ? 'fa-spinner fa-spin' : 'fa-refresh'"></i> 重新整理
+                        <i class="fa" :class="isLoadingPreview ? 'fa-spinner fa-spin' : 'fa-refresh'"></i> {{ $t('Refresh', '重新整理') }}
                     </button>
                     <button type="button" class="csp-btn csp-btn-primary" @click="openExcelPreviewDialog" :disabled="!previewResult">
-                        <i class="fa fa-file-excel-o"></i> Excel 預覽與採用確認
+                        <i class="fa fa-file-excel-o"></i> {{ $t('Excel Preview & Approve', 'Excel 預覽與採用確認') }}
                     </button>
                 </div>
             </div>
@@ -936,7 +945,7 @@
             <div v-if="previewResult">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <span class="rpt-pill rpt-pill-mint"><i class="fa fa-shield"></i> {{ previewResult.compiledSummary }}</span>
-                    <span class="rpt-pill rpt-pill-blue">共 {{ previewResult.rowCount }} 筆 · {{ previewResult.executionTimeMs }} ms</span>
+                    <span class="rpt-pill rpt-pill-blue">{{ $t(previewResult.rowCount + ' rows · ' + previewResult.executionTimeMs + ' ms', '共 ' + previewResult.rowCount + ' 筆 · ' + previewResult.executionTimeMs + ' ms') }}</span>
                 </div>
                 <div class="table-responsive border rounded">
                     <table class="table table-hover table-sm align-middle mb-0 bg-white">
@@ -952,7 +961,7 @@
                                 <td v-for="(cell, cIdx) in row" :key="cIdx" class="small py-2 px-3">{{ cell }}</td>
                             </tr>
                             <tr v-if="!previewResult.rows || previewResult.rows.length === 0">
-                                <td :colspan="previewResult.columns.length" class="text-center text-muted py-4 small">查無符合條件的報表資料</td>
+                                <td :colspan="previewResult.columns.length" class="text-center text-muted py-4 small">{{ $t('No matching report rows found.', '查無符合條件的報表資料') }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -961,7 +970,7 @@
         </div>
 
         <div class="d-flex justify-content-start">
-            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 3"><i class="fa fa-arrow-left"></i> 返回調整分組與排序</button>
+            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 3"><i class="fa fa-arrow-left"></i> {{ $t('Back to Grouping & Sorting', '返回調整分組與排序') }}</button>
         </div>
     </div>
 
@@ -970,9 +979,9 @@
         <div class="csp-dialog-modal" style="max-width: 760px;">
             <div class="csp-dialog-header">
                 <h3 class="csp-dialog-title">
-                    <i class="fa fa-file-excel-o text-success"></i> Excel 報表預覽與採用確認
+                    <i class="fa fa-file-excel-o text-success"></i> {{ $t('Excel Preview & Approval', 'Excel 報表預覽與採用確認') }}
                 </h3>
-                <button type="button" class="csp-dialog-close" @click="excelPreviewDialogVisible = false" aria-label="關閉">
+                <button type="button" class="csp-dialog-close" @click="excelPreviewDialogVisible = false" :aria-label="$t('Close', '關閉')">
                     <i class="fa fa-times"></i>
                 </button>
             </div>
@@ -980,7 +989,7 @@
                 <div class="rpt-excel-sheet mb-3">
                     <div class="rpt-excel-toolbar">
                         <span><i class="fa fa-table me-1"></i> {{ reportFileName }}.csv · Sheet1</span>
-                        <span>共 {{ previewResult.rowCount }} 筆 × {{ previewResult.columns.length }} 欄</span>
+                        <span>{{ $t(previewResult.rowCount + ' rows × ' + previewResult.columns.length + ' cols', '共 ' + previewResult.rowCount + ' 筆 × ' + previewResult.columns.length + ' 欄') }}</span>
                     </div>
                     <div class="table-responsive" style="max-height: 280px;">
                         <table class="rpt-excel-table">
@@ -1001,7 +1010,7 @@
                                 </tr>
                                 <tr v-if="!previewResult.rows || previewResult.rows.length === 0">
                                     <td class="rpt-excel-row-num">2</td>
-                                    <td :colspan="previewResult.columns.length" class="text-center text-muted py-3">無符合條件的資料列</td>
+                                    <td :colspan="previewResult.columns.length" class="text-center text-muted py-3">{{ $t('No matching rows.', '無符合條件的資料列') }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1011,17 +1020,17 @@
                 <label class="d-flex align-items-center gap-2 p-3 bg-light rounded border mb-0" style="cursor: pointer;">
                     <input type="checkbox" v-model="clientApprovedReport" />
                     <span class="small fw-bold text-dark">
-                        我已檢視上述 Excel 報表預覽欄位、筆數與內容無誤，同意採用此報表進行下載或拋轉 RPA
+                        {{ $t('I have reviewed the Excel preview columns, row count, and contents and approve downloading or dispatching to RPA.', '我已檢視上述 Excel 報表預覽欄位、筆數與內容無誤，同意採用此報表進行下載或拋轉 RPA') }}
                     </span>
                 </label>
             </div>
             <div class="csp-dialog-footer">
-                <button type="button" class="csp-btn csp-btn-secondary" @click="excelPreviewDialogVisible = false">返回微調</button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="excelPreviewDialogVisible = false">{{ $t('Back to Edit', '返回微調') }}</button>
                 <button type="button" class="csp-btn csp-btn-secondary" @click="approveAndOpenRpa" :disabled="!clientApprovedReport">
-                    <i class="fa fa-cogs"></i> 同意並拋轉 RPA
+                    <i class="fa fa-cogs"></i> {{ $t('Approve & Send to RPA', '同意並拋轉 RPA') }}
                 </button>
                 <button type="button" class="csp-btn csp-btn-primary" @click="approveAndDownloadExcel" :disabled="!clientApprovedReport">
-                    <i class="fa fa-download"></i> 同意並下載 Excel
+                    <i class="fa fa-download"></i> {{ $t('Approve & Download Excel', '同意並下載 Excel') }}
                 </button>
             </div>
         </div>
@@ -1032,37 +1041,37 @@
         <div class="csp-dialog-modal" style="max-width: 580px;">
             <div class="csp-dialog-header">
                 <h3 class="csp-dialog-title">
-                    <i class="fa fa-cogs csp-text-primary"></i> 建立 RPA 自動化排程拋轉
+                    <i class="fa fa-cogs csp-text-primary"></i> {{ $t('Schedule Automated RPA Dispatch', '建立 RPA 自動化排程拋轉') }}
                 </h3>
-                <button type="button" class="csp-dialog-close" @click="rpaDialogVisible = false" aria-label="關閉">
+                <button type="button" class="csp-dialog-close" @click="rpaDialogVisible = false" :aria-label="$t('Close', '關閉')">
                     <i class="fa fa-times"></i>
                 </button>
             </div>
             <div class="csp-dialog-body">
                 <div class="mb-3">
-                    <label class="form-label small fw-bold text-secondary">排程執行頻率</label>
+                    <label class="form-label small fw-bold text-secondary">{{ $t('Schedule Frequency', '排程執行頻率') }}</label>
                     <select class="csp-form-select" v-model="rpaSchedule">
-                        <option value="每日 08:00">每日 08:00</option>
-                        <option value="每週一 08:30">每週一 08:30</option>
-                        <option value="每月 1 日 09:00">每月 1 日 09:00</option>
+                        <option :value="$t('Daily 08:00', '每日 08:00')">{{ $t('Daily 08:00', '每日 08:00') }}</option>
+                        <option :value="$t('Every Monday 08:30', '每週一 08:30')">{{ $t('Every Monday 08:30', '每週一 08:30') }}</option>
+                        <option :value="$t('Monthly 1st 09:00', '每月 1 日 09:00')">{{ $t('Monthly 1st 09:00', '每月 1 日 09:00') }}</option>
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label small fw-bold text-secondary">RPA Webhook 接收端點</label>
+                    <label class="form-label small fw-bold text-secondary">{{ $t('RPA Webhook Endpoint', 'RPA Webhook 接收端點') }}</label>
                     <div class="csp-input-group">
                         <i class="fa fa-link csp-input-icon"></i>
                         <input type="text" class="csp-form-input" v-model="rpaWebhookUrl" />
                     </div>
                 </div>
                 <div>
-                    <label class="form-label small fw-bold text-secondary">確定性報表範本（純 JSON AST，零手寫 SQL）</label>
+                    <label class="form-label small fw-bold text-secondary">{{ $t('Deterministic Report Template (Pure JSON AST, Zero Hand-Written SQL)', '確定性報表範本（純 JSON AST，零手寫 SQL）') }}</label>
                     <pre class="rpt-pre">{{ rpaAstJson }}</pre>
                 </div>
             </div>
             <div class="csp-dialog-footer">
-                <button type="button" class="csp-btn csp-btn-secondary" @click="rpaDialogVisible = false">取消</button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="rpaDialogVisible = false">{{ $t('Cancel', '取消') }}</button>
                 <button type="button" class="csp-btn csp-btn-primary" @click="submitRpaSchedule">
-                    <i class="fa fa-check"></i> 儲存排程範本
+                    <i class="fa fa-check"></i> {{ $t('Save Schedule Template', '儲存排程範本') }}
                 </button>
             </div>
         </div>
