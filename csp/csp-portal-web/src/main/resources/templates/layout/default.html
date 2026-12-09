@@ -75,9 +75,10 @@
     <!-- Custom styles for this template -->
     <link th:href="@{'/css/dashboard.css'}" rel="stylesheet" />
 
-    <!-- CSRF Token Meta Tags for AJAX POST requests -->
+    <!-- CSRF Token & Active Locale Meta Tags -->
     <meta name="_csrf" th:content="${_csrf?.token}" />
     <meta name="_csrf_header" th:content="${_csrf?.headerName}" />
+    <meta name="app-locale" th:content="${#locale.toLanguageTag()}" />
 
     <script>
         $(function () {
@@ -127,12 +128,22 @@
             aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
-        <input class="form-control form-control-dark w-100 d-none d-md-block" type="text" placeholder="搜尋"
-            aria-label="搜尋">
-        <div class="navbar-nav d-none d-md-block">
+        <input class="form-control form-control-dark w-100 d-none d-md-block" type="text"
+            th:placeholder="#{common.search}" th:aria-label="#{common.search}">
+        <div class="navbar-nav d-none d-md-flex flex-row align-items-center">
+            <div class="nav-item text-nowrap d-flex align-items-center px-2 small">
+                <a class="nav-link px-1" href="?lang=en"
+                    th:classappend="${#locale.language == 'en'} ? 'fw-bold text-white' : 'text-secondary'"
+                    th:text="#{common.lang.en}">EN</a>
+                <span class="text-secondary">|</span>
+                <a class="nav-link px-1" href="?lang=zh_TW"
+                    th:classappend="${#locale.language == 'zh'} ? 'fw-bold text-white' : 'text-secondary'"
+                    th:text="#{common.lang.zhTW}">繁中</a>
+            </div>
             <div class="nav-item text-nowrap">
                 <form th:action="@{/auth/signOut}" method="post" class="m-0">
-                    <button type="submit" class="nav-link px-3 btn btn-link border-0 bg-transparent">登出</button>
+                    <button type="submit" class="nav-link px-3 btn btn-link border-0 bg-transparent"
+                        th:text="#{common.signOut}">Sign out</button>
                 </form>
             </div>
         </div>
@@ -144,32 +155,33 @@
                 <div class="position-sticky pt-3 sidebar-sticky">
                     <!-- 手機版專屬搜尋框 -->
                     <div class="mobile-search d-md-none">
-                        <input class="form-control" type="text" placeholder="搜尋..." aria-label="搜尋">
+                        <input class="form-control" type="text" th:placeholder="#{common.searchPlaceholder}"
+                            th:aria-label="#{common.search}">
                     </div>
 
                     <ul class="nav flex-column">
                         <li class="nav-item">
                             <a class="nav-link active" aria-current="page" href="/dashboard/index">
                                 <span data-feather="home"></span>
-                                主控台
+                                <span th:text="#{nav.dashboard}">Dashboard</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="/manage/report/builder">
                                 <span data-feather="bar-chart-2"></span>
-                                報表管理
+                                <span th:text="#{nav.reports}">Report Management</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="/manage/emp/show">
                                 <span data-feather="user"></span>
-                                員工管理
+                                <span th:text="#{nav.employees}">Employees</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="/manage/department/show">
                                 <span data-feather="users"></span>
-                                部門管理
+                                <span th:text="#{nav.departments}">Departments</span>
                             </a>
                         </li>
                         <li class="nav-item">
@@ -178,7 +190,7 @@
                                 role="button" aria-expanded="false" aria-controls="rbacSubmenu">
                                 <span>
                                     <span data-feather="shield"></span>
-                                    權限管理
+                                    <span th:text="#{nav.rbac}">Access Control</span>
                                 </span>
                                 <span data-feather="chevron-down" style="width: 14px; height: 14px;"></span>
                             </a>
@@ -187,19 +199,19 @@
                                     <li class="nav-item">
                                         <a class="nav-link py-1" href="/manage/rbac/users">
                                             <span data-feather="user-check"></span>
-                                            用戶管理
+                                            <span th:text="#{nav.rbac.users}">Users</span>
                                         </a>
                                     </li>
                                     <li class="nav-item">
                                         <a class="nav-link py-1" href="/manage/rbac/roles">
                                             <span data-feather="award"></span>
-                                            角色管理
+                                            <span th:text="#{nav.rbac.roles}">Roles</span>
                                         </a>
                                     </li>
                                     <li class="nav-item">
                                         <a class="nav-link py-1" href="/manage/rbac/permissions">
                                             <span data-feather="key"></span>
-                                            權限管理
+                                            <span th:text="#{nav.rbac.permissions}">Permissions</span>
                                         </a>
                                     </li>
                                 </ul>
@@ -211,7 +223,7 @@
                                 role="button" aria-expanded="false" aria-controls="systemSubmenu">
                                 <span>
                                     <span data-feather="sliders"></span>
-                                    系統管理
+                                    <span th:text="#{nav.system}">System Management</span>
                                 </span>
                                 <span data-feather="chevron-down" style="width: 14px; height: 14px;"></span>
                             </a>
@@ -224,7 +236,7 @@
                                             aria-controls="computeSubmenu">
                                             <span>
                                                 <span data-feather="cpu"></span>
-                                                算力管理
+                                                <span th:text="#{nav.compute}">Compute Management</span>
                                             </span>
                                             <span data-feather="chevron-down" style="width: 14px; height: 14px;"></span>
                                         </a>
@@ -233,25 +245,25 @@
                                                 <li class="nav-item">
                                                     <a class="nav-link py-1" href="/manage/compute/inventory">
                                                         <span data-feather="server"></span>
-                                                        資源盤點
+                                                        <span th:text="#{nav.compute.inventory}">Resource Inventory</span>
                                                     </a>
                                                 </li>
                                                 <li class="nav-item">
                                                     <a class="nav-link py-1" href="/manage/compute/qos">
                                                         <span data-feather="activity"></span>
-                                                        效能與 QoS 監控
+                                                        <span th:text="#{nav.compute.qos}">Performance &amp; QoS</span>
                                                     </a>
                                                 </li>
                                                 <li class="nav-item">
                                                     <a class="nav-link py-1" href="/manage/compute/faults">
                                                         <span data-feather="alert-triangle"></span>
-                                                        告警與手動路由
+                                                        <span th:text="#{nav.compute.faults}">Faults &amp; Routing</span>
                                                     </a>
                                                 </li>
                                                 <li class="nav-item">
                                                     <a class="nav-link py-1" href="/manage/compute/usage">
                                                         <span data-feather="pie-chart"></span>
-                                                        用量與配額統計
+                                                        <span th:text="#{nav.compute.usage}">Usage &amp; Quota</span>
                                                     </a>
                                                 </li>
                                             </ul>
@@ -260,7 +272,7 @@
                                     <li class="nav-item">
                                         <a class="nav-link py-1" href="/manage/semantic/workbench">
                                             <span data-feather="settings"></span>
-                                            設定
+                                            <span th:text="#{nav.settings}">Settings</span>
                                         </a>
                                     </li>
                                 </ul>
@@ -268,15 +280,24 @@
                         </li>
                     </ul>
 
-                    <!-- 手機版專屬登出項目 -->
+                    <!-- 手機版專屬語言切換與登出項目 -->
                     <div class="mobile-logout d-md-none">
                         <ul class="nav flex-column">
+                            <li class="nav-item px-3 py-1 d-flex gap-2 small">
+                                <a class="text-decoration-none" href="?lang=en"
+                                    th:classappend="${#locale.language == 'en'} ? 'fw-bold text-primary' : 'text-muted'"
+                                    th:text="#{common.lang.en}">EN</a>
+                                <span class="text-muted">|</span>
+                                <a class="text-decoration-none" href="?lang=zh_TW"
+                                    th:classappend="${#locale.language == 'zh'} ? 'fw-bold text-primary' : 'text-muted'"
+                                    th:text="#{common.lang.zhTW}">繁中</a>
+                            </li>
                             <li class="nav-item">
                                 <form th:action="@{/auth/signOut}" method="post" class="m-0">
                                     <button type="submit"
                                         class="nav-link btn btn-link border-0 bg-transparent w-100 text-start">
                                         <span data-feather="log-out"></span>
-                                        登出
+                                        <span th:text="#{common.signOut}">Sign out</span>
                                     </button>
                                 </form>
                             </li>

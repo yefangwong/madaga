@@ -17,21 +17,28 @@
 package io.github.yefangwong.csp.portal.config;
 
 import com.dhf.hrsys.interceptor.ThymeleafLayoutInterceptor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 
 @Configuration
 public class InterceptorConfig implements WebMvcConfigurer {
     private final ThymeleafLayoutInterceptor thymeleafLayoutInterceptor;
+    private final LocaleChangeInterceptor localeChangeInterceptor;
 
-    public InterceptorConfig(ThymeleafLayoutInterceptor thymeleafLayoutInterceptor) {
+    public InterceptorConfig(ThymeleafLayoutInterceptor thymeleafLayoutInterceptor,
+                             LocaleChangeInterceptor localeChangeInterceptor) {
         this.thymeleafLayoutInterceptor = thymeleafLayoutInterceptor;
+        this.localeChangeInterceptor = localeChangeInterceptor;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(localeChangeInterceptor)
+                .addPathPatterns("/**")
+                .excludePathPatterns("/css/**", "/images/**", "/js/**", "/fonts/**", "/dist/**", "/static/**");
+
         registry.addInterceptor(thymeleafLayoutInterceptor)
                 .addPathPatterns(
                     "/dashboard/**",
