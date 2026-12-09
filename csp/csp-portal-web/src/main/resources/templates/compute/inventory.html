@@ -22,13 +22,13 @@
                 <button class="csp-btn"
                         :class="aiComputeEnabled ? 'csp-btn-primary' : 'csp-btn-secondary'"
                         @click="toggleMasterSwitch" :disabled="togglingMaster"
-                        title="Default Zero-AI / Opt-in Mode：筆電預設關閉，僅於手動開啟時啟用 AI 算力">
+                        title="確定性與安全優先：AI 算力如自來水預設待機，按需手動開啟即用">
                     <i class="fa-solid me-1" :class="aiComputeEnabled ? 'fa-toggle-on' : 'fa-toggle-off'"></i>
-                    AI 總開關：{{ aiComputeEnabled ? '● ON 已手動啟用' : '○ OFF 預設零算力' }}
+                    AI 總開關：{{ aiComputeEnabled ? '● ON 算力已開啟' : '○ OFF 待機（確定性優先）' }}
                 </button>
                 <button class="csp-btn csp-btn-secondary" @click="probeAll"
                         :disabled="probingAll || !aiComputeEnabled"
-                        :title="aiComputeEnabled ? '執行全量健康探測' : '零 AI 算力模式 (OFF) 下停用探測'">
+                        :title="aiComputeEnabled ? '執行全量健康探測' : 'AI 算力待機中 (OFF)，開啟後可執行探測'">
                     <i class="fa-solid fa-heart-pulse me-1" :class="{ 'fa-beat': probingAll }"></i>
                     {{ probingAll ? '全量探測中...' : '全量健康探測' }}
                 </button>
@@ -39,11 +39,11 @@
             </div>
         </div>
 
-        <!-- Default Zero-AI 狀態提示橫幅 -->
+        <!-- 確定性與安全優先狀態提示橫幅 -->
         <div v-if="!aiComputeEnabled" class="alert alert-secondary py-2 px-3 mb-3 d-flex justify-content-between align-items-center">
             <span>
                 <i class="fa-solid fa-shield-halved me-2"></i>
-                <strong>預設零 AI 算力模式（Default Zero-AI / Opt-in Mode）</strong>：目前主力路由為 <code>NONE</code>，系統與 <code>NLP2SQLCompiler</code> 不會自動載入本地模型或呼叫外部 LLM API；請點擊右上角「AI 總開關」手動啟用。
+                <strong>確定性與安全優先（AI 算力待機中）</strong>：AI 算力如自來水隨時就緒，目前主力路由為 <code>NONE</code>，筆電端不空轉載入模型、不發起外部請求；需要時點擊右上角「AI 總開關」即可按需開啟。
             </span>
         </div>
 
@@ -333,8 +333,8 @@
                             if (res.data && res.data.success) {
                                 self.aiComputeEnabled = next;
                                 self.showToast('success', next
-                                    ? '已手動開啟 AI 算力總開關（Opt-in Mode ON）'
-                                    : '已關閉 AI 算力總開關，恢復預設零 AI 算力模式 (NONE)');
+                                    ? '已開啟 AI 算力總開關（按需供流中）'
+                                    : '已關閉 AI 算力總開關，回到待機模式（確定性與安全優先）');
                                 self.loadNodes();
                             } else {
                                 self.showToast('error', (res.data && res.data.message) || '切換失敗');

@@ -13,7 +13,7 @@
             <div class="csp-page-title">
                 <h2><i class="fa-solid fa-triangle-exclamation me-2"></i>告警中心與手動路由切換</h2>
                 <span class="csp-badge-count">
-                    目前主力路由：{{ (!data.aiComputeEnabled || !data.primaryNodeId) ? 'NONE（預設零 AI 算力模式）' : data.primaryNodeName }}
+                    目前主力路由：{{ (!data.aiComputeEnabled || !data.primaryNodeId) ? 'NONE（待機・確定性優先）' : data.primaryNodeName }}
                 </span>
             </div>
             <div class="d-flex gap-2">
@@ -21,7 +21,7 @@
                         :class="data.aiComputeEnabled ? 'csp-btn-primary' : 'csp-btn-secondary'"
                         @click="toggleMasterSwitch" :disabled="togglingMaster">
                     <i class="fa-solid me-1" :class="data.aiComputeEnabled ? 'fa-toggle-on' : 'fa-toggle-off'"></i>
-                    AI 總開關：{{ data.aiComputeEnabled ? '● ON' : '○ OFF 預設零算力' }}
+                    AI 總開關：{{ data.aiComputeEnabled ? '● ON 算力已開啟' : '○ OFF 待機（確定性優先）' }}
                 </button>
                 <button class="csp-btn csp-btn-secondary" @click="loadFaults" :disabled="loading">
                     <i class="fa-solid fa-rotate me-1" :class="{ 'fa-spin': loading }"></i>重新整理
@@ -50,7 +50,7 @@
                     <div class="col-md-4">
                         <label class="form-label small fw-semibold">主力節點 (Primary)</label>
                         <select class="csp-form-select" v-model="switchForm.primaryNodeId">
-                            <option :value="null">NONE（預設：零 AI 算力）</option>
+                            <option :value="null">NONE（待機・按需啟用）</option>
                             <option v-for="n in data.availableNodes" :key="n.id" :value="n.id">
                                 {{ n.nodeName }} ({{ n.nodeType }} / {{ n.status }})
                             </option>

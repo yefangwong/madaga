@@ -16,8 +16,9 @@
   - Outer Spring Facade (`Controller` ➔ Stateless `Facade`) isolates HTTP, Security, and `@Transactional`.
   - Core business logic units (`BaseBL`) are **100% pure Java POJOs** using standard open-source abstractions: `DataPipeline`, `UnitOfWork`, `TxSubmitter`, `ISqlExecutor`, and `AppError` / `AppErrors`.
   - Millisecond-level pure **JUnit 5** unit tests (no `@SpringBootTest` in BL tests) and Alibaba P3C static code checks.
-- **Default Zero-AI / Opt-in Compute Mode (`ARCH-004`)**
-  - Runs 100% deterministically on developer laptops (e.g., MacBook Pro) with **zero local model loading and zero external LLM API calls by default** (`AI Master Switch = OFF`, primary route = `NONE`).
+- **Determinism & Security First · Utility-Grade AI Compute (`ARCH-004`)**
+  - AI compute is treated like tap water — plumbed via standard SPIs, metered, guarded, and available on demand, while **determinism and security always come first**.
+  - Runs 100% deterministically on developer laptops (e.g., MacBook Pro) with **standby-by-default compute** (`AI Master Switch = OFF`, primary route = `NONE`) — zero idle local model loading and zero unintended external LLM API calls until opened on demand.
   - **System Management ➔ Compute Management** (`/manage/compute/*`) implements eTOM RM&O Community MVP: Resource Inventory, 24h QoS Monitor, Faults & Manual Routing, and Usage & Quota Mediation over extensible SPIs (`IComputeResourceAdapter`, `IComputeRoutingPolicy`).
 - **Zero-ERD-Leakage Semantic Engine & Report Management (`ARCH-001` ~ `ARCH-003`)**
   - **Dual-Layer MDL**: Physical database schemas remain strictly on-premise; only sanitized Logical MDL is exposed for optional AI reasoning, compiled back locally via `NLP2SQLCompiler` and guarded by `LLM-SQL-Guard`.
@@ -61,7 +62,7 @@ mvn -f csp/csp-portal-web/pom.xml test -Dskip.npm -DdependencyCheck.skip=true -D
 | [ARCH-001-NL2SQL-Compiler-Philosophy.md](docs/ARCH-001-NL2SQL-Compiler-Philosophy.md) | Deterministic NL2SQL compiler design philosophy |
 | [ARCH-002-NL2SQL-RSI-Tree.md](docs/ARCH-002-NL2SQL-RSI-Tree.md) | RSI tree intermediate representation |
 | [ARCH-003-Text2SQL-Zero-ERD-Semantic-Workbench.md](docs/ARCH-003-Text2SQL-Zero-ERD-Semantic-Workbench.md) | Dual-Layer MDL & Zero-ERD-Leakage semantic architecture |
-| [ARCH-004-AI-Compute-Resource-Management-Portal.md](docs/ARCH-004-AI-Compute-Resource-Management-Portal.md) | eTOM RM&O AI compute management & Default Zero-AI mode |
+| [ARCH-004-AI-Compute-Resource-Management-Portal.md](docs/ARCH-004-AI-Compute-Resource-Management-Portal.md) | eTOM RM&O AI compute management & Determinism-First Utility Compute |
 | [TESTING_GUIDE.md](docs/TESTING_GUIDE.md) | Pure JUnit 5 testing and coverage standards |
 
 ---
