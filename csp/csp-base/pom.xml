@@ -9,7 +9,8 @@
 	<groupId>com.hongfang.csp</groupId>
 	<artifactId>csp-base</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>Cornelius Service Platform - Base</name>
+	<name>csp-base</name>
+	<description>Base framework module for Cornelius Service Platform.</description>
 	<properties>
 	    <maven.compiler.target>17</maven.compiler.target>
    		<maven.compiler.source>17</maven.compiler.source>

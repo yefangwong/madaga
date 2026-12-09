@@ -1,0 +1,5 @@
+# False-positive test fixtures in src/test/** (encrypted local SQLite demo credentials, not real secrets or API keys)
+csp/csp-portal-web/src/test/java/io/github/yefangwong/csp/portal/controller/auth/AuthControllerTest.java:generic-api-key:16
+csp/csp-portal-web/src/test/java/io/github/yefangwong/csp/portal/config/SwaggerSecurityTest.java:generic-api-key:30
+csp/csp-portal-web/src/test/java/io/github/yefangwong/csp/portal/config/RememberMeSecurityTest.java:generic-api-key:34
+

@@ -8,7 +8,7 @@
 	</parent>
 	<artifactId>csp-base-domain</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>csp-base-domain - base domain object</name>
+	<name>csp-base-domain</name>
 	<description>Cornelius Service Platform - Base Domain</description>
 	<dependencies>
 		<dependency>

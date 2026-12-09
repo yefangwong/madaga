@@ -15,7 +15,7 @@ date         item                                              author
     <artifactId>csp-portal-web</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>war</packaging>
-    <name>csp-portal-web - portal</name>
+    <name>csp-portal-web</name>
     <description>Portal project for Cornelius Service Platform of HongFang.</description>
 
     <properties>
@@ -28,6 +28,7 @@ date         item                                              author
         CVE-2023-46750(6.1)-->
         <jwt.version>3.10.1</jwt.version>
         <spring-boot-admin.version>2.2.2</spring-boot-admin.version>
+        <springdoc.version>2.2.0</springdoc.version>
         <netty.version>4.1.100.Final</netty.version><!-- Fix CVE-2023-4586(7.4), CVE-2023-44487(7.5) -->
         <!-- jackson.version inherited from parent csp/pom.xml (BRD-CSP-SEC-006 Task 0.1) -->
     </properties>
@@ -38,7 +39,7 @@ date         item                                              author
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <version>2.2.6.RELEASE</version>
                 <configuration>
-                    <mainClass>com.hongfang.csp.portal.CspPortalWebApplication</mainClass>
+                    <mainClass>io.github.yefangwong.csp.portal.CspPortalWebApplication</mainClass>
                 </configuration>
                 <executions>
                     <execution>
@@ -794,6 +795,45 @@ date         item                                              author
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>${jackson.version}</version>
+        </dependency>
+
+        <!-- Safe SnakeYAML 2.x (fixes CVE-2022-1471 and enables application-dev.yml + OpenAPI YAML) -->
+        <dependency>
+            <groupId>org.yaml</groupId>
+            <artifactId>snakeyaml</artifactId>
+            <version>2.4</version>
+        </dependency>
+
+        <!-- OpenAPI 3 / Swagger UI (Spring Boot 3.1.x compatible, dev-only & admin-restricted) -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.yaml</groupId>
+                    <artifactId>snakeyaml</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.fasterxml.jackson.core</groupId>
+                    <artifactId>jackson-core</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.fasterxml.jackson.core</groupId>
+                    <artifactId>jackson-databind</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.fasterxml.jackson.core</groupId>
+                    <artifactId>jackson-annotations</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <version>${springframework.security.version}</version>
+            <scope>test</scope>
         </dependency>
 
         <!-- JUnit Maven 項目預設使用的單元測試工具 -->

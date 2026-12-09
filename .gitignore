@@ -1,3 +1,6 @@
+# Private / confidential local specs (never commit to public repo)
+docs/private/
+
 # exclude base util
 csp/csp-base/src/main/java/com/dehongfang/csp/base/util/**
 csp/csp-base/src/test/**/base/util/**

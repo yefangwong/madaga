@@ -6,7 +6,7 @@
   <version>1.0-SNAPSHOT</version>
   <packaging>jar</packaging>
 
-  <name>csp-persistence-jpa - persistence implementation</name>
+  <name>csp-persistence-jpa</name>
   <description>The DAO Implementation of CSP.</description>
 
   <parent>

@@ -47,4 +47,16 @@ mybatis-plus:
 server:
   port: 8080
 
+# Swagger / OpenAPI 僅於 dev 環境啟用（仍需管理員帳號登入存取）
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    try-it-out-enabled: true
+
+
 

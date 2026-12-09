@@ -29,7 +29,7 @@
     <meta name="description" content="">
     <meta name="author" content="Mark Otto, Jacob Thornton, and Bootstrap contributors">
     <meta name="generator" content="Hugo 0.88.1">
-    <title>Signin Template · Bootstrap v5.1</title>
+    <title th:text="#{auth.title}">Sign in · HR@IS</title>
 
     <link rel="canonical" href="https://getbootstrap.com/docs/5.1/examples/sign-in/">
 
@@ -65,39 +65,74 @@
     <!-- End Google Tag Manager (noscript) -->
 
 <main class="form-signin" style="background: rgba(255, 255, 255, 0.9); border-radius: 12px; box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1); backdrop-filter: blur(5px); border: 1px solid rgba(255, 255, 255, 0.3); padding: 30px;">
+    <div class="d-flex justify-content-end mb-2 small">
+        <a class="text-decoration-none me-1" href="?lang=en"
+           th:classappend="${#locale.language == 'en'} ? 'fw-bold text-success' : 'text-muted'"
+           th:text="#{common.lang.en}">EN</a>
+        <span class="text-muted">|</span>
+        <a class="text-decoration-none ms-1" href="?lang=zh_TW"
+           th:classappend="${#locale.language == 'zh'} ? 'fw-bold text-success' : 'text-muted'"
+           th:text="#{common.lang.zhTW}">繁中</a>
+    </div>
     <form th:action="@{/auth/signIn}" method="POST">
         <!-- SVG Shield Security Logo -->
         <svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" class="mb-4" style="color: #198754; margin: 0 auto;">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.622 5.176-13.32 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
         </svg>
-        <h1 class="h3 mb-3 fw-normal" style="font-weight: 500;">Please sign in</h1>
+        <h1 class="h3 mb-3 fw-normal" style="font-weight: 500;" th:text="#{auth.heading}">Sign in to HR@IS</h1>
 
-        <div th:if="${param.error}" class="alert alert-danger py-2 mb-3" style="font-size: 0.85rem;" role="alert">
+        <div th:if="${param.error}" class="alert alert-danger py-2 mb-3" style="font-size: 0.85rem;" role="alert" th:text="#{auth.error}">
             Invalid email or password.
         </div>
-        
-        <div th:if="${param.logout}" class="alert alert-success py-2 mb-3" style="font-size: 0.85rem;" role="alert">
+
+        <div th:if="${param.logout}" class="alert alert-success py-2 mb-3" style="font-size: 0.85rem;" role="alert" th:text="#{auth.logout}">
             You have been signed out.
         </div>
 
         <div class="form-floating mb-2">
-            <input type="email" class="form-control" id="floatingInput" name="username" placeholder="name@example.com" required>
-            <label for="floatingInput">Email address</label>
+            <input type="email" class="form-control" id="floatingInput" name="username" autocomplete="username" placeholder="name@madaga.com" required>
+            <label for="floatingInput" th:text="#{auth.email}">Email address</label>
         </div>
         <div class="form-floating mb-3">
-            <input type="password" class="form-control" id="floatingPassword" name="password" placeholder="Password" required>
-            <label for="floatingPassword">Password</label>
+            <input type="password" class="form-control" id="floatingPassword" name="password" autocomplete="current-password" th:placeholder="#{auth.password}" required>
+            <label for="floatingPassword" th:text="#{auth.password}">Password</label>
         </div>
 
         <div class="checkbox mb-3">
             <label>
-                <input type="checkbox" name="remember-me" value="true"> Remember me
+                <input type="checkbox" id="rememberMe" name="remember-me" value="true">
+                <span th:text="#{auth.rememberMe}">Remember me</span>
             </label>
         </div>
-        <button class="w-100 btn btn-lg btn-success" type="submit" style="background-color: #198754; border-color: #198754; font-weight: 500; transition: all 0.3s ease;">Sign in</button>
-        <p class="mt-5 mb-3 text-muted">&copy; 2017–2026 Madaga Portal</p>
+        <button class="w-100 btn btn-lg btn-success" type="submit" style="background-color: #198754; border-color: #198754; font-weight: 500; transition: all 0.3s ease;" th:text="#{auth.signIn}">Sign in</button>
+        <p class="mt-5 mb-3 text-muted" th:text="#{auth.footer}">&copy; 2017–2026 HR@IS · Madaga CSP</p>
     </form>
 </main>
+
+<script>
+    (function () {
+        var STORAGE_KEY = 'csp_remember_me_pref';
+        var checkbox = document.getElementById('rememberMe');
+        if (!checkbox) {
+            return;
+        }
+        try {
+            if (window.localStorage.getItem(STORAGE_KEY) === 'true') {
+                checkbox.checked = true;
+            }
+            checkbox.addEventListener('change', function () {
+                window.localStorage.setItem(STORAGE_KEY, checkbox.checked ? 'true' : 'false');
+            });
+            if (checkbox.form) {
+                checkbox.form.addEventListener('submit', function () {
+                    window.localStorage.setItem(STORAGE_KEY, checkbox.checked ? 'true' : 'false');
+                });
+            }
+        } catch (e) {
+            // 瀏覽器停用 localStorage 時略過，不影響登入流程
+        }
+    })();
+</script>
 
 </body>
 </html>

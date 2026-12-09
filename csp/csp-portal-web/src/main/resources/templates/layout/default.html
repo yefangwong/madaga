@@ -21,17 +21,21 @@
 -->
 <!doctype html>
 <html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
+
 <head>
     <!-- Google Tag Manager -->
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-T6TTXBTV');</script>
+    <script>(function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({
+                'gtm.start':
+                    new Date().getTime(), event: 'gtm.js'
+            }); var f = d.getElementsByTagName(s)[0],
+                j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+                    'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', 'GTM-T6TTXBTV');</script>
     <!-- End Google Tag Manager -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>HongFang Portal</title>
+    <title>HR@IS</title>
     <!-- LiveReload 自動熱重載腳本 (Safari / Chrome 免安裝擴充通用) -->
     <script src="http://localhost:35729/livereload.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.0/dist/jquery.min.js" crossorigin="anonymous"></script>
@@ -46,11 +50,17 @@
     <!-- Google Fonts: Montserrat (Latin/Numerics) + Noto Sans TC (Traditional Chinese) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="stylesheet" th:href="@{'/dist/css/cornelius-ui.css'(t=${#dates.createNow().getTime()})}" />
     <link rel="stylesheet" th:href="@{'/css/style.css'(t=${#dates.createNow().getTime()})}" />
     <style>
+        [v-cloak] {
+            display: none !important;
+        }
+
         .bd-placeholder-img {
             font-size: 1.125rem;
             text-anchor: middle;
@@ -69,11 +79,24 @@
     <!-- Custom styles for this template -->
     <link th:href="@{'/css/dashboard.css'}" rel="stylesheet" />
 
-    <!-- CSRF Token Meta Tags for AJAX POST requests -->
-    <meta name="_csrf" th:content="${_csrf?.token}"/>
-    <meta name="_csrf_header" th:content="${_csrf?.headerName}"/>
+    <!-- CSRF Token & Active Locale Meta Tags -->
+    <meta name="_csrf" th:content="${_csrf?.token}" />
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}" />
+    <meta name="app-locale" th:content="${#locale.toLanguageTag()}" />
 
     <script>
+        (function () {
+            var metaLocale = document.querySelector("meta[name='app-locale']");
+            window.APP_LOCALE = (metaLocale && metaLocale.getAttribute("content") ? metaLocale.getAttribute("content") : "en").toLowerCase();
+            window.IS_ZH = window.APP_LOCALE.indexOf("zh") === 0;
+            if (window.Vue) {
+                Vue.prototype.$isZh = window.IS_ZH;
+                Vue.prototype.$t = function (enText, zhText) {
+                    return window.IS_ZH ? zhText : enText;
+                };
+            }
+        })();
+
         $(function () {
             // Configure Axios to automatically include the CSRF token in header
             var csrfToken = $("meta[name='_csrf']").attr("content");
@@ -96,29 +119,48 @@
                 var linkPath = $(this).attr('href');
 
                 // Check if the link's path matches the current URL path
-                if (linkPath === currentPath) {
-                    $(this).addClass('active'); // Add a class chat mark the link as active
+                if (linkPath === currentPath || (currentPath === '/manage/semantic/ontology' && linkPath === '/manage/semantic/workbench')) {
+                    $(this).addClass('active'); // Add a class that marks the link as active
+                    $(this).parents('.collapse').each(function () {
+                        $(this).addClass('show');
+                        var toggleTrigger = $('[data-bs-target="#' + $(this).attr('id') + '"]');
+                        toggleTrigger.attr('aria-expanded', 'true').removeClass('collapsed');
+                    });
                 }
             });
         });
     </script>
 </head>
+
 <body>
     <!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-T6TTXBTV"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-T6TTXBTV" height="0" width="0"
+            style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
     <header class="navbar navbar-dark sticky-top bg-dark flex-md-nowrap p-0 shadow">
-        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-0 px-md-3" href="#">HongFang Portal</a>
+        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-0 px-md-3" href="/dashboard/index">HR@IS</a>
         <button class="navbar-toggler d-md-none collapsed" type="button" data-bs-toggle="collapse"
             data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false"
             aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
-        <input class="form-control form-control-dark w-100 d-none d-md-block" type="text" placeholder="搜尋" aria-label="搜尋">
-        <div class="navbar-nav d-none d-md-block">
+        <input class="form-control form-control-dark w-100 d-none d-md-block" type="text"
+            th:placeholder="#{common.search}" th:aria-label="#{common.search}">
+        <div class="navbar-nav d-none d-md-flex flex-row align-items-center">
+            <div class="nav-item text-nowrap d-flex align-items-center px-2 small">
+                <a class="nav-link px-1" href="?lang=en"
+                    th:classappend="${#locale.language == 'en'} ? 'fw-bold text-white' : 'text-secondary'"
+                    th:text="#{common.lang.en}">EN</a>
+                <span class="text-secondary">|</span>
+                <a class="nav-link px-1" href="?lang=zh_TW"
+                    th:classappend="${#locale.language == 'zh'} ? 'fw-bold text-white' : 'text-secondary'"
+                    th:text="#{common.lang.zhTW}">繁中</a>
+            </div>
             <div class="nav-item text-nowrap">
-                <a class="nav-link px-3" href="/index">登出</a>
+                <form th:action="@{/auth/signOut}" method="post" class="m-0">
+                    <button type="submit" class="nav-link px-3 btn btn-link border-0 bg-transparent"
+                        th:text="#{common.signOut}">Sign out</button>
+                </form>
             </div>
         </div>
     </header>
@@ -129,42 +171,155 @@
                 <div class="position-sticky pt-3 sidebar-sticky">
                     <!-- 手機版專屬搜尋框 -->
                     <div class="mobile-search d-md-none">
-                        <input class="form-control" type="text" placeholder="搜尋..." aria-label="搜尋">
+                        <input class="form-control" type="text" th:placeholder="#{common.searchPlaceholder}"
+                            th:aria-label="#{common.search}">
                     </div>
 
                     <ul class="nav flex-column">
                         <li class="nav-item">
                             <a class="nav-link active" aria-current="page" href="/dashboard/index">
                                 <span data-feather="home"></span>
-                                主控台
+                                <span th:text="#{nav.dashboard}">Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/manage/report/builder">
+                                <span data-feather="bar-chart-2"></span>
+                                <span th:text="#{nav.reports}">Report Management</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="/manage/emp/show">
                                 <span data-feather="user"></span>
-                                員工管理
+                                <span th:text="#{nav.employees}">Employees</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="/manage/department/show">
                                 <span data-feather="users"></span>
-                                部門管理
+                                <span th:text="#{nav.departments}">Departments</span>
                             </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex justify-content-between align-items-center collapsed"
+                                data-bs-toggle="collapse" data-bs-target="#rbacSubmenu" href="#rbacSubmenu"
+                                role="button" aria-expanded="false" aria-controls="rbacSubmenu">
+                                <span>
+                                    <span data-feather="shield"></span>
+                                    <span th:text="#{nav.rbac}">Access Control</span>
+                                </span>
+                                <span data-feather="chevron-down" style="width: 14px; height: 14px;"></span>
+                            </a>
+                            <div class="collapse" id="rbacSubmenu">
+                                <ul class="nav flex-column ps-3">
+                                    <li class="nav-item">
+                                        <a class="nav-link py-1" href="/manage/rbac/users">
+                                            <span data-feather="user-check"></span>
+                                            <span th:text="#{nav.rbac.users}">Users</span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-1" href="/manage/rbac/roles">
+                                            <span data-feather="award"></span>
+                                            <span th:text="#{nav.rbac.roles}">Roles</span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-1" href="/manage/rbac/permissions">
+                                            <span data-feather="key"></span>
+                                            <span th:text="#{nav.rbac.permissions}">Permissions</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex justify-content-between align-items-center collapsed"
+                                data-bs-toggle="collapse" data-bs-target="#systemSubmenu" href="#systemSubmenu"
+                                role="button" aria-expanded="false" aria-controls="systemSubmenu">
+                                <span>
+                                    <span data-feather="sliders"></span>
+                                    <span th:text="#{nav.system}">System Management</span>
+                                </span>
+                                <span data-feather="chevron-down" style="width: 14px; height: 14px;"></span>
+                            </a>
+                            <div class="collapse" id="systemSubmenu">
+                                <ul class="nav flex-column ps-3">
+                                    <li class="nav-item">
+                                        <a class="nav-link py-1 d-flex justify-content-between align-items-center collapsed"
+                                            data-bs-toggle="collapse" data-bs-target="#computeSubmenu"
+                                            href="#computeSubmenu" role="button" aria-expanded="false"
+                                            aria-controls="computeSubmenu">
+                                            <span>
+                                                <span data-feather="cpu"></span>
+                                                <span th:text="#{nav.compute}">Compute Management</span>
+                                            </span>
+                                            <span data-feather="chevron-down" style="width: 14px; height: 14px;"></span>
+                                        </a>
+                                        <div class="collapse" id="computeSubmenu">
+                                            <ul class="nav flex-column ps-3">
+                                                <li class="nav-item">
+                                                    <a class="nav-link py-1" href="/manage/compute/inventory">
+                                                        <span data-feather="server"></span>
+                                                        <span th:text="#{nav.compute.inventory}">Resource Inventory</span>
+                                                    </a>
+                                                </li>
+                                                <li class="nav-item">
+                                                    <a class="nav-link py-1" href="/manage/compute/qos">
+                                                        <span data-feather="activity"></span>
+                                                        <span th:text="#{nav.compute.qos}">Performance &amp; QoS</span>
+                                                    </a>
+                                                </li>
+                                                <li class="nav-item">
+                                                    <a class="nav-link py-1" href="/manage/compute/faults">
+                                                        <span data-feather="alert-triangle"></span>
+                                                        <span th:text="#{nav.compute.faults}">Faults &amp; Routing</span>
+                                                    </a>
+                                                </li>
+                                                <li class="nav-item">
+                                                    <a class="nav-link py-1" href="/manage/compute/usage">
+                                                        <span data-feather="pie-chart"></span>
+                                                        <span th:text="#{nav.compute.usage}">Usage &amp; Quota</span>
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link py-1" href="/manage/semantic/workbench">
+                                            <span data-feather="settings"></span>
+                                            <span th:text="#{nav.settings}">Settings</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
                         </li>
                     </ul>
 
-                    <!-- 手機版專屬登出項目 -->
+                    <!-- 手機版專屬語言切換與登出項目 -->
                     <div class="mobile-logout d-md-none">
                         <ul class="nav flex-column">
+                            <li class="nav-item px-3 py-1 d-flex gap-2 small">
+                                <a class="text-decoration-none" href="?lang=en"
+                                    th:classappend="${#locale.language == 'en'} ? 'fw-bold text-primary' : 'text-muted'"
+                                    th:text="#{common.lang.en}">EN</a>
+                                <span class="text-muted">|</span>
+                                <a class="text-decoration-none" href="?lang=zh_TW"
+                                    th:classappend="${#locale.language == 'zh'} ? 'fw-bold text-primary' : 'text-muted'"
+                                    th:text="#{common.lang.zhTW}">繁中</a>
+                            </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="/index">
-                                    <span data-feather="log-out"></span>
-                                    登出
-                                </a>
+                                <form th:action="@{/auth/signOut}" method="post" class="m-0">
+                                    <button type="submit"
+                                        class="nav-link btn btn-link border-0 bg-transparent w-100 text-start">
+                                        <span data-feather="log-out"></span>
+                                        <span th:text="#{common.signOut}">Sign out</span>
+                                    </button>
+                                </form>
                             </li>
                         </ul>
                     </div>
-                        <!--<li class="nav-item">
+                    <!--<li class="nav-item">
                             <a class="nav-link" href="#">
                                 <span data-feather="file"></span>
                                 Orders

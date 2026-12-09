@@ -96,3 +96,11 @@ INSERT INTO sys_role_permission (role_id, permission_id, state) VALUES (1, 1003,
 
 -- Tester only has 'sys:user:info'
 INSERT INTO sys_role_permission (role_id, permission_id, state) VALUES (2, 1003, 1);
+
+-- Spring Security Persistent Remember-Me tokens
+CREATE TABLE IF NOT EXISTS persistent_logins (
+    username VARCHAR(64) NOT NULL,
+    series VARCHAR(64) PRIMARY KEY,
+    token VARCHAR(64) NOT NULL,
+    last_used TIMESTAMP NOT NULL
+);

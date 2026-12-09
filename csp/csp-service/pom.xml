@@ -8,7 +8,7 @@
 	<version>1.0-SNAPSHOT</version>
 	<packaging>jar</packaging>
 
-	<name>csp-service - service implementation</name>
+	<name>csp-service</name>
 	<description>Service Imp. for Cornelius Service Platform.</description>
 	<url></url>
 

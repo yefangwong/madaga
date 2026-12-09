@@ -26,6 +26,7 @@
     <!-- 做套件掃描，對標注 Spring 註解的類別，對應生成對象，同時完成 Bean 的注入 -->
     <context:component-scan base-package="com.dhf"/>
     <context:component-scan base-package="com.hongfang"/>
+    <context:component-scan base-package="io.github.yefangwong"/>
     <!-- 啟動對 @AspectJ 註解的支援 -->
     <aop:aspectj-autoproxy></aop:aspectj-autoproxy>
     <!-- 通知 -->

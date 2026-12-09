@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
+
+<head>
+    <title th:text="#{rbac.roles.title}">Role Management · HR@IS</title>
+    <style>
+        .rbac-mock-banner {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            background: rgba(25, 135, 84, 0.1);
+            color: #157347;
+            border: 1px solid rgba(25, 135, 84, 0.25);
+        }
+        .rbac-code-badge {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+        }
+        .rbac-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .rbac-status-active {
+            background: rgba(25, 135, 84, 0.12);
+            color: #157347;
+        }
+        .rbac-status-disabled {
+            background: rgba(108, 117, 125, 0.14);
+            color: #495057;
+        }
+        .rbac-stat-row {
+            display: flex;
+            gap: 16px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 0.82rem;
+            color: #475569;
+        }
+        .rbac-perm-tree {
+            max-height: 340px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px;
+            background: #f8fafc;
+        }
+        .rbac-perm-node {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            border-radius: 6px;
+            transition: background 0.15s;
+        }
+        .rbac-perm-node:hover {
+            background: #eef2f7;
+        }
+        .rbac-perm-node.level-1 {
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .rbac-perm-node.level-2 {
+            padding-left: 26px;
+            font-weight: 500;
+            color: #334155;
+        }
+        .rbac-perm-node.level-3 {
+            padding-left: 48px;
+            color: #475569;
+            font-size: 0.875rem;
+        }
+        .rbac-toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 2000;
+            background: #1e293b;
+            color: #fff;
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .rbac-toast code {
+            color: #6ee7b7;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+        }
+    </style>
+    <script>
+        $(function () {
+            new Vue({
+                el: "#rbac-roles-app",
+                data: {
+                    permissionsCatalog: [
+                        { id: 1, parentId: null, name: "系統管理", code: "system:management", level: 1, type: 1 },
+                        { id: 100, parentId: 1, name: "用戶管理", code: "sys:user:management", level: 2, type: 1 },
+                        { id: 1001, parentId: 100, name: "查詢用戶", code: "sys:user:info", level: 3, type: 2 },
+                        { id: 1002, parentId: 100, name: "新增/編輯用戶", code: "sys:user:write", level: 3, type: 2 },
+                        { id: 1003, parentId: 100, name: "刪除用戶", code: "sys:user:delete", level: 3, type: 2 },
+                        { id: 200, parentId: 1, name: "角色管理", code: "sys:role:management", level: 2, type: 1 },
+                        { id: 2001, parentId: 200, name: "查詢角色", code: "sys:role:info", level: 3, type: 2 },
+                        { id: 2002, parentId: 200, name: "維護角色與授權", code: "sys:role:write", level: 3, type: 2 },
+                        { id: 300, parentId: 1, name: "權限管理", code: "sys:permission:management", level: 2, type: 1 },
+                        { id: 3001, parentId: 300, name: "維護權限樹", code: "sys:permission:write", level: 3, type: 2 }
+                    ],
+                    roles: [
+                        {
+                            id: 1,
+                            name: "管理者",
+                            code: "admin",
+                            state: 1,
+                            userCount: 1,
+                            permissionIds: [1, 100, 1001, 1002, 1003, 200, 2001, 2002, 300, 3001],
+                            remark: "管理者擁有所有系統與權限設定權限"
+                        },
+                        {
+                            id: 2,
+                            name: "測試人員",
+                            code: "test",
+                            state: 1,
+                            userCount: 2,
+                            permissionIds: [100, 1001, 2001],
+                            remark: "測試人員擁有唯讀查詢權限"
+                        },
+                        {
+                            id: 3,
+                            name: "訪客",
+                            code: "guest",
+                            state: 0,
+                            userCount: 1,
+                            permissionIds: [],
+                            remark: "訪客角色，無任何後台敏感權限"
+                        }
+                    ],
+                    selectedId: -1,
+                    filter: {
+                        keyword: "",
+                        state: ""
+                    },
+                    dialogVisible: false,
+                    dialogType: "add", // add | edit | assign | delete
+                    dialogTitle: "",
+                    roleForm: {
+                        id: null,
+                        name: "",
+                        code: "",
+                        state: 1,
+                        remark: ""
+                    },
+                    targetRole: null,
+                    checkedPermissionIds: [],
+                    toast: { visible: false, message: "", endpoint: "" },
+                    toastTimer: null
+                },
+                computed: {
+                    filteredRoles: function () {
+                        var kw = (this.filter.keyword || "").trim().toLowerCase();
+                        var state = this.filter.state;
+                        return this.roles.filter(function (r) {
+                            var matchKw = !kw
+                                || r.name.toLowerCase().indexOf(kw) !== -1
+                                || r.code.toLowerCase().indexOf(kw) !== -1
+                                || (r.remark && r.remark.toLowerCase().indexOf(kw) !== -1);
+                            var matchState = state === "" || String(r.state) === String(state);
+                            return matchKw && matchState;
+                        });
+                    }
+                },
+                methods: {
+                    selectCard: function (id) {
+                        this.selectedId = (this.selectedId === id) ? -1 : id;
+                    },
+                    resetFilter: function () {
+                        this.filter = { keyword: "", state: "" };
+                    },
+                    showToast: function (message, endpoint) {
+                        var self = this;
+                        this.toast = { visible: true, message: message, endpoint: endpoint };
+                        if (this.toastTimer) clearTimeout(this.toastTimer);
+                        this.toastTimer = setTimeout(function () {
+                            self.toast.visible = false;
+                        }, 3200);
+                    },
+                    openAddDialog: function () {
+                        this.dialogType = "add";
+                        this.dialogTitle = "新增角色";
+                        this.roleForm = { id: null, name: "", code: "", state: 1, remark: "" };
+                        this.dialogVisible = true;
+                    },
+                    openEditDialog: function (role) {
+                        this.dialogType = "edit";
+                        this.dialogTitle = "編輯角色資料";
+                        this.roleForm = {
+                            id: role.id,
+                            name: role.name,
+                            code: role.code,
+                            state: role.state,
+                            remark: role.remark
+                        };
+                        this.dialogVisible = true;
+                    },
+                    openAssignDialog: function (role) {
+                        this.dialogType = "assign";
+                        this.dialogTitle = "分配權限 · " + role.name;
+                        this.targetRole = role;
+                        this.checkedPermissionIds = role.permissionIds.slice();
+                        this.dialogVisible = true;
+                    },
+                    openDeleteDialog: function (role) {
+                        this.dialogType = "delete";
+                        this.dialogTitle = "確認刪除角色";
+                        this.targetRole = role;
+                        this.dialogVisible = true;
+                    },
+                    closeDialog: function () {
+                        this.dialogVisible = false;
+                    },
+                    selectAllPermissions: function () {
+                        this.checkedPermissionIds = this.permissionsCatalog.map(function (p) { return p.id; });
+                    },
+                    clearAllPermissions: function () {
+                        this.checkedPermissionIds = [];
+                    },
+                    onTogglePermission: function (perm, event) {
+                        var checked = event.target.checked;
+                        var descendants = this.collectDescendantIds(perm.id);
+                        var set = {};
+                        this.checkedPermissionIds.forEach(function (id) { set[id] = true; });
+                        if (checked) {
+                            set[perm.id] = true;
+                            descendants.forEach(function (id) { set[id] = true; });
+                        } else {
+                            delete set[perm.id];
+                            descendants.forEach(function (id) { delete set[id]; });
+                        }
+                        this.checkedPermissionIds = Object.keys(set).map(Number);
+                    },
+                    collectDescendantIds: function (parentId) {
+                        var result = [];
+                        var self = this;
+                        this.permissionsCatalog.forEach(function (p) {
+                            if (p.parentId === parentId) {
+                                result.push(p.id);
+                                result = result.concat(self.collectDescendantIds(p.id));
+                            }
+                        });
+                        return result;
+                    },
+                    submitRoleForm: function () {
+                        if (!this.roleForm.name || !this.roleForm.code) {
+                            alert("請填寫角色名稱與角色代碼");
+                            return;
+                        }
+                        if (this.dialogType === "add") {
+                            var maxId = this.roles.reduce(function (m, r) { return Math.max(m, r.id); }, 0);
+                            var created = {
+                                id: maxId + 1,
+                                name: this.roleForm.name.trim(),
+                                code: this.roleForm.code.trim().toLowerCase(),
+                                state: Number(this.roleForm.state),
+                                userCount: 0,
+                                permissionIds: [],
+                                remark: this.roleForm.remark
+                            };
+                            this.roles.push(created);
+                            this.closeDialog();
+                            this.showToast("已新增角色 " + created.name, "POST /api/v1/roles");
+                        } else {
+                            for (var i = 0; i < this.roles.length; i++) {
+                                if (this.roles[i].id === this.roleForm.id) {
+                                    this.roles[i].name = this.roleForm.name.trim();
+                                    this.roles[i].code = this.roleForm.code.trim().toLowerCase();
+                                    this.roles[i].state = Number(this.roleForm.state);
+                                    this.roles[i].remark = this.roleForm.remark;
+                                    break;
+                                }
+                            }
+                            this.closeDialog();
+                            this.showToast("已更新角色 " + this.roleForm.name, "PUT /api/v1/roles/" + this.roleForm.id);
+                        }
+                    },
+                    submitAssignPermissions: function () {
+                        if (!this.targetRole) return;
+                        this.targetRole.permissionIds = this.checkedPermissionIds.slice();
+                        var rid = this.targetRole.id;
+                        var rname = this.targetRole.name;
+                        var count = this.targetRole.permissionIds.length;
+                        this.closeDialog();
+                        this.showToast("已更新「" + rname + "」權限（共 " + count + " 項）", "PUT /api/v1/roles/" + rid + "/permissions");
+                    },
+                    confirmDelete: function () {
+                        if (!this.targetRole) return;
+                        var rid = this.targetRole.id;
+                        var rname = this.targetRole.name;
+                        this.roles = this.roles.filter(function (r) { return r.id !== rid; });
+                        this.closeDialog();
+                        this.showToast("已刪除角色 " + rname, "DELETE /api/v1/roles/" + rid);
+                    }
+                }
+            });
+        });
+    </script>
+</head>
+
+<body>
+<div id="rbac-roles-app" v-cloak>
+    <!-- 1. 頁面標題列 -->
+    <div class="csp-page-header">
+        <h1 class="csp-page-title">
+            <i class="fa fa-shield csp-text-primary" aria-hidden="true"></i>
+            {{ $t('Role Management', '角色管理') }}
+            <span class="csp-badge-count">{{ $t(filteredRoles.length + ' Roles', filteredRoles.length + ' 個角色') }}</span>
+            <span class="rbac-mock-banner">
+                <i class="fa fa-flask"></i> {{ $t('Demo Mode · /api/v1/roles', '模擬模式 · /api/v1/roles') }}
+            </span>
+        </h1>
+        <button type="button" class="csp-fab-add" @click="openAddDialog">
+            <i class="fa fa-plus" aria-hidden="true"></i>
+            <span>{{ $t('Add Role', '新增角色') }}</span>
+        </button>
+    </div>
+
+    <!-- 2. 搜尋面板 -->
+    <div class="csp-search-panel">
+        <form @submit.prevent>
+            <div class="row g-2 align-items-center">
+                <div class="col-12 col-md-7">
+                    <div class="csp-input-group">
+                        <i class="fa fa-search csp-input-icon"></i>
+                        <input type="text" class="csp-form-input" :placeholder="$t('Search by role name, code, or remark...', '依角色名稱、代碼或備註搜尋...')" v-model="filter.keyword" />
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <select class="csp-form-select" v-model="filter.state">
+                        <option value="">{{ $t('All Statuses', '所有狀態') }}</option>
+                        <option value="1">{{ $t('Active', '啟用中') }}</option>
+                        <option value="0">{{ $t('Disabled', '已停用') }}</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <button type="button" class="csp-btn csp-btn-secondary w-100" @click="resetFilter">
+                        <i class="fa fa-undo"></i> {{ $t('Reset', '重設') }}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- 3. 角色卡片清單 -->
+    <div class="csp-card-grid">
+        <div v-for="r in filteredRoles" :key="r.id"
+             class="csp-dept-card"
+             :class="{ selected: r.id === selectedId }"
+             @click="selectCard(r.id)">
+            <div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="rbac-code-badge">ROLE_{{ r.code.toUpperCase() }}</span>
+                    <span class="rbac-status-pill" :class="r.state === 1 ? 'rbac-status-active' : 'rbac-status-disabled'">
+                        <i class="fa" :class="r.state === 1 ? 'fa-check-circle' : 'fa-minus-circle'"></i>
+                        {{ r.state === 1 ? $t('Active', '啟用中') : $t('Disabled', '已停用') }}
+                    </span>
+                </div>
+                <div class="csp-dept-name">{{ r.name }}</div>
+                <div class="text-muted small mt-1">{{ r.remark || $t('No remark', '暫無備註說明') }}</div>
+                <div class="rbac-stat-row">
+                    <span><i class="fa fa-users me-1 text-primary"></i>{{ $t(r.userCount + ' Users', r.userCount + ' 位用戶') }}</span>
+                    <span><i class="fa fa-key me-1 text-success"></i>{{ $t(r.permissionIds.length + ' Permissions', r.permissionIds.length + ' 項權限') }}</span>
+                </div>
+            </div>
+
+            <div class="csp-dept-card-actions" @click.stop>
+                <button type="button" class="csp-btn-icon" :title="$t('Assign Permissions', '分配權限')" @click="openAssignDialog(r)">
+                    <i class="fa fa-sliders"></i>
+                </button>
+                <button type="button" class="csp-btn-icon" :title="$t('Edit Role', '編輯角色')" @click="openEditDialog(r)">
+                    <i class="fa fa-pencil"></i>
+                </button>
+                <button type="button" class="csp-btn-icon danger" :title="$t('Delete Role', '刪除角色')" @click="openDeleteDialog(r)">
+                    <i class="fa fa-trash"></i>
+                </button>
+            </div>
+        </div>
+
+        <div v-if="filteredRoles.length === 0" class="text-center py-5 col-12 text-muted">
+            <i class="fa fa-shield fa-3x mb-3 text-secondary"></i>
+            <p class="mb-0">{{ $t('No matching roles found.', '查無符合條件的角色') }}</p>
+        </div>
+    </div>
+
+    <!-- 4. Dialog 模態視窗（表單與權限分配禁止誤關，純提醒確認可點背景關閉） -->
+    <div class="csp-dialog-overlay" :class="{ active: dialogVisible }" @click.self="if (dialogType === 'delete') closeDialog()">
+        <!-- 新增 / 編輯角色 -->
+        <div v-if="dialogType === 'add' || dialogType === 'edit'" class="csp-dialog-modal">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title">
+                    <i class="fa csp-text-primary" :class="dialogType === 'add' ? 'fa-plus-circle' : 'fa-pencil'"></i>
+                    {{ dialogType === 'add' ? $t('Add Role', '新增角色') : $t('Edit Role', '編輯角色') }}
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body">
+                <div class="mb-3">
+                    <label class="form-label text-secondary fw-bold small">{{ $t('Role Name', '角色名稱') }}</label>
+                    <div class="csp-input-group">
+                        <i class="fa fa-tag csp-input-icon"></i>
+                        <input type="text" class="csp-form-input" :placeholder="$t('e.g. Auditor', '例如：稽核人員')" v-model="roleForm.name" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-secondary fw-bold small">{{ $t('Role Code (mapped to ROLE_XXX)', '角色代碼 (將自動對應 ROLE_XXX)') }}</label>
+                    <div class="csp-input-group">
+                        <i class="fa fa-code csp-input-icon"></i>
+                        <input type="text" class="csp-form-input" :placeholder="$t('e.g. auditor', '例如：auditor')" v-model="roleForm.code" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-secondary fw-bold small">{{ $t('Status', '狀態') }}</label>
+                    <select class="csp-form-select" v-model="roleForm.state">
+                        <option :value="1">{{ $t('Active', '啟用中') }}</option>
+                        <option :value="0">{{ $t('Disabled', '已停用') }}</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label text-secondary fw-bold small">{{ $t('Remark', '備註說明') }}</label>
+                    <div class="csp-input-group">
+                        <i class="fa fa-sticky-note-o csp-input-icon"></i>
+                        <input type="text" class="csp-form-input" :placeholder="$t('Describe role responsibilities...', '說明此角色適用對象與職責...')" v-model="roleForm.remark" />
+                    </div>
+                </div>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
+                <button type="button" class="csp-btn csp-btn-primary" @click="submitRoleForm">
+                    <i class="fa fa-check"></i> {{ $t('Save', '確認儲存') }}
+                </button>
+            </div>
+        </div>
+
+        <!-- 分配權限樹 Dialog -->
+        <div v-if="dialogType === 'assign'" class="csp-dialog-modal" style="max-width: 580px;">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title">
+                    <i class="fa fa-sliders csp-text-primary"></i>
+                    {{ $t('Assign Permissions', '分配權限') }}
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted">{{ $t('Selected ', '已勾選 ') }}<strong>{{ checkedPermissionIds.length }}</strong> / {{ permissionsCatalog.length }} {{ $t('permissions', '項權限') }}</span>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-success" @click="selectAllPermissions">{{ $t('Select All', '全選') }}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" @click="clearAllPermissions">{{ $t('Clear', '清除') }}</button>
+                    </div>
+                </div>
+                <div class="rbac-perm-tree">
+                    <label v-for="p in permissionsCatalog" :key="p.id"
+                           class="rbac-perm-node"
+                           :class="'level-' + p.level"
+                           style="cursor: pointer;">
+                        <span class="d-flex align-items-center gap-2">
+                            <input type="checkbox"
+                                   :value="p.id"
+                                   :checked="checkedPermissionIds.indexOf(p.id) !== -1"
+                                   @change="onTogglePermission(p, $event)" />
+                            <span>{{ p.name }}</span>
+                        </span>
+                        <span class="rbac-code-badge">{{ p.code }}</span>
+                    </label>
+                </div>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
+                <button type="button" class="csp-btn csp-btn-primary" @click="submitAssignPermissions">
+                    <i class="fa fa-check"></i> {{ $t('Save Permissions', '儲存授權') }}
+                </button>
+            </div>
+        </div>
+
+        <!-- 刪除確認 -->
+        <div v-if="dialogType === 'delete'" class="csp-dialog-modal">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title text-danger">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    {{ $t('Confirm Delete Role', '確認刪除角色') }}
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body" v-if="targetRole">
+                <p class="text-secondary mb-2">{{ $t('Are you sure you want to delete this role?', '確定要刪除此角色嗎？') }}</p>
+                <div class="p-3 bg-light rounded border">
+                    <div class="fw-bold text-dark">{{ targetRole.name }}</div>
+                    <div class="text-muted small">{{ $t('Code: ', '代碼：') }}{{ targetRole.code }} ({{ $t(targetRole.userCount + ' bound users', '目前綁定 ' + targetRole.userCount + ' 位用戶') }})</div>
+                </div>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
+                <button type="button" class="csp-btn csp-btn-danger" @click="confirmDelete">
+                    <i class="fa fa-trash"></i> {{ $t('Delete', '確認刪除') }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 模擬 RESTful 操作 Toast -->
+    <div v-if="toast.visible" class="rbac-toast">
+        <i class="fa fa-check-circle text-success"></i>
+        <span>{{ toast.message }}</span>
+        <code>{{ toast.endpoint }}</code>
+    </div>
+</div>
+</body>
+</html>
+

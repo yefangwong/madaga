@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
+
+<head>
+    <title th:text="#{settings.workbench.title}">Data Source &amp; Field Definitions · HR@IS</title>
+    <style>
+        /* 僅補充 CorneliusUI (style.css) 尚未提供之工作台專屬元件 */
+        .sem-stepper {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+        .sem-step-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: var(--csp-radius-md, 10px);
+            border: 1px solid var(--csp-border, #e2e8f0);
+            background: #fff;
+            color: #475569;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .sem-step-btn:hover {
+            border-color: var(--csp-primary, #e26d38);
+            background: #fffaf7;
+        }
+        .sem-step-btn.active {
+            border-color: var(--csp-primary, #e26d38);
+            background: rgba(226, 109, 56, 0.08);
+            color: #0f172a;
+            box-shadow: 0 4px 14px rgba(226, 109, 56, 0.12);
+        }
+        .sem-step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            background: #e2e8f0;
+            color: #334155;
+            flex-shrink: 0;
+        }
+        .sem-step-btn.active .sem-step-num {
+            background: var(--csp-primary, #e26d38);
+            color: #fff;
+        }
+        .sem-step-btn.done .sem-step-num {
+            background: #198754;
+            color: #fff;
+        }
+        .sem-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .sem-pill-safe { background: rgba(25, 135, 84, 0.12); color: #157347; }
+        .sem-pill-cloud { background: rgba(13, 110, 253, 0.12); color: #0a58ca; }
+        .sem-pill-warn { background: rgba(255, 193, 7, 0.22); color: #997404; }
+        .sem-pill-muted { background: rgba(100, 116, 139, 0.14); color: #475569; }
+        .sem-panel {
+            background: #fff;
+            border: 1px solid var(--csp-border, #e2e8f0);
+            border-radius: var(--csp-radius-md, 12px);
+            padding: 18px;
+            height: 100%;
+        }
+        .sem-panel-cloud {
+            border-top: 3px solid #0d6efd;
+        }
+        .sem-panel-local {
+            border-top: 3px solid #198754;
+            background: #f8fffb;
+        }
+        .sem-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #0f172a;
+            border: 1px solid #e2e8f0;
+        }
+        .sem-pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            line-height: 1.55;
+            overflow-x: auto;
+            margin: 0;
+        }
+        .sem-sql-editor {
+            width: 100%;
+            min-height: 120px;
+            background: #0f172a;
+            color: #f8fafc;
+            border: 2px solid var(--csp-primary, #e26d38);
+            border-radius: 10px;
+            padding: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.8rem;
+            line-height: 1.55;
+            resize: vertical;
+        }
+        .sem-hitl-box {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed #cbd5e1;
+        }
+        .sem-entity-box {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+            background: #fff;
+        }
+        .sem-toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 2000;
+            background: #1e293b;
+            color: #fff;
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sem-toast code {
+            color: #6ee7b7;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+        }
+        @media (max-width: 991.98px) {
+            .sem-stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 575.98px) {
+            .sem-stepper { grid-template-columns: 1fr; }
+        }
+    </style>
+    <script>
+        $(function () {
+            new Vue({
+                el: "#semantic-workbench-app",
+                data: {
+                    currentStep: 1,
+                    datasources: [
+                        {
+                            id: 1,
+                            name: "企業人資核心庫 (Demo)",
+                            dbType: "SQLite",
+                            host: "localhost",
+                            port: "-",
+                            database: "dhf.sqlite",
+                            username: "local_readonly",
+                            status: "connected",
+                            lastTested: "剛剛",
+                            tables: [
+                                {
+                                    name: "employee",
+                                    businessName: "員工主檔",
+                                    rowCount: 3,
+                                    sensitive: true,
+                                    selected: true,
+                                    columns: [
+                                        { name: "id", type: "INT", meaning: "員工唯一編號", pk: true },
+                                        { name: "number", type: "INT", meaning: "員工工號" },
+                                        { name: "name", type: "VARCHAR", meaning: "員工姓名" },
+                                        { name: "gender", type: "VARCHAR", meaning: "性別" },
+                                        { name: "age", type: "INT", meaning: "年齡" },
+                                        { name: "dep_id", type: "INT", meaning: "所屬部門參照", fk: "department.id" }
+                                    ]
+                                },
+                                {
+                                    name: "department",
+                                    businessName: "部門組織表",
+                                    rowCount: 3,
+                                    sensitive: false,
+                                    selected: true,
+                                    columns: [
+                                        { name: "id", type: "INT", meaning: "部門唯一編號", pk: true },
+                                        { name: "number", type: "INT", meaning: "部門代碼" },
+                                        { name: "name", type: "VARCHAR", meaning: "部門名稱" }
+                                    ]
+                                },
+                                {
+                                    name: "hr_salary_payroll",
+                                    businessName: "薪資發放明細",
+                                    rowCount: 28400,
+                                    sensitive: true,
+                                    selected: false,
+                                    columns: [
+                                        { name: "id", type: "BIGINT", meaning: "薪資單號", pk: true },
+                                        { name: "emp_id", type: "BIGINT", meaning: "員工參照", fk: "hr_employee.id" },
+                                        { name: "base_amt", type: "DECIMAL", meaning: "底薪金額" },
+                                        { name: "pay_month", type: "VARCHAR", meaning: "發薪月份" }
+                                    ]
+                                },
+                                {
+                                    name: "sys_audit_log",
+                                    businessName: "系統稽核日誌",
+                                    rowCount: 95210,
+                                    sensitive: false,
+                                    selected: false,
+                                    columns: [
+                                        { name: "id", type: "BIGINT", meaning: "日誌編號", pk: true },
+                                        { name: "actor", type: "VARCHAR", meaning: "操作帳號" },
+                                        { name: "action", type: "VARCHAR", meaning: "操作類型" }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            id: 2,
+                            name: "ERP 訂單營運庫",
+                            dbType: "MySQL",
+                            host: "10.20.1.15",
+                            port: "3306",
+                            database: "erp_prod_ro",
+                            username: "erp_reader",
+                            status: "untested",
+                            lastTested: "尚未測試",
+                            tables: [
+                                {
+                                    name: "ord_sales_header",
+                                    businessName: "銷售訂單主檔",
+                                    rowCount: 45200,
+                                    sensitive: false,
+                                    selected: true,
+                                    columns: [
+                                        { name: "order_id", type: "BIGINT", meaning: "訂單編號", pk: true },
+                                        { name: "customer_id", type: "BIGINT", meaning: "客戶參照", fk: "crm_customer.id" },
+                                        { name: "total_amount", type: "DECIMAL", meaning: "訂單總金額" },
+                                        { name: "order_date", type: "DATE", meaning: "下單日期" }
+                                    ]
+                                },
+                                {
+                                    name: "crm_customer",
+                                    businessName: "企業客戶主檔",
+                                    rowCount: 830,
+                                    sensitive: true,
+                                    selected: true,
+                                    columns: [
+                                        { name: "id", type: "BIGINT", meaning: "客戶唯一編號", pk: true },
+                                        { name: "company_name", type: "VARCHAR", meaning: "客戶公司名稱" },
+                                        { name: "region", type: "VARCHAR", meaning: "所屬區域" }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    activeDatasourceId: 1,
+                    tableKeyword: "",
+                    extractedEntities: [],
+                    // Step 4 推理沙盒狀態
+                    sampleQuestions: [
+                        "查詢資訊部所有員工的姓名與年齡",
+                        "統計每個部門目前的員工人數",
+                        "查詢女性員工名單",
+                        "查詢年齡大於 20 歲的員工"
+                    ],
+                    questionText: "查詢資訊部所有員工的姓名與年齡",
+                    isInferring: false,
+                    inferError: "",
+                    inferenceResult: null,
+                    editableSql: "",
+                    isEditingSql: false,
+                    isExecutingSql: false,
+                    executeError: "",
+                    executionResult: null,
+                    // Dialog 狀態
+                    dialogVisible: false,
+                    dialogType: "add", // add | edit | delete
+                    dialogTitle: "",
+                    dsForm: {
+                        id: null,
+                        name: "",
+                        dbType: "MySQL",
+                        host: "localhost",
+                        port: "3306",
+                        database: "",
+                        username: "",
+                        password: ""
+                    },
+                    deletingDs: null,
+                    toast: { visible: false, message: "", endpoint: "" },
+                    toastTimer: null
+                },
+                created: function () {
+                    this.extractLocalSemantics(false);
+                },
+                computed: {
+                    activeDatasource: function () {
+                        for (var i = 0; i < this.datasources.length; i++) {
+                            if (this.datasources[i].id === this.activeDatasourceId) {
+                                return this.datasources[i];
+                            }
+                        }
+                        return this.datasources[0] || null;
+                    },
+                    filteredTables: function () {
+                        if (!this.activeDatasource) return [];
+                        var kw = (this.tableKeyword || "").trim().toLowerCase();
+                        return this.activeDatasource.tables.filter(function (t) {
+                            return !kw
+                                || t.name.toLowerCase().indexOf(kw) !== -1
+                                || t.businessName.toLowerCase().indexOf(kw) !== -1;
+                        });
+                    },
+                    selectedTableCount: function () {
+                        if (!this.activeDatasource) return 0;
+                        return this.activeDatasource.tables.filter(function (t) { return t.selected; }).length;
+                    },
+                    isSqlModifiedByHuman: function () {
+                        if (!this.inferenceResult) return false;
+                        return (this.editableSql || "").trim() !== (this.inferenceResult.rehydratedSql || "").trim();
+                    }
+                },
+                methods: {
+                    showToast: function (message, endpoint) {
+                        var self = this;
+                        this.toast = { visible: true, message: message, endpoint: endpoint };
+                        if (this.toastTimer) clearTimeout(this.toastTimer);
+                        this.toastTimer = setTimeout(function () {
+                            self.toast.visible = false;
+                        }, 3400);
+                    },
+                    selectDatasource: function (ds) {
+                        this.activeDatasourceId = ds.id;
+                        this.extractLocalSemantics(false);
+                    },
+                    testConnection: function (ds) {
+                        ds.status = "connected";
+                        ds.lastTested = "剛剛 (連線成功)";
+                        this.showToast("資料庫「" + ds.name + "」連線驗證成功", "POST /api/v1/semantic/datasources/" + ds.id + "/test");
+                    },
+                    openAddDsDialog: function () {
+                        this.dialogType = "add";
+                        this.dialogTitle = "新增地端資料庫連線";
+                        this.dsForm = {
+                            id: null,
+                            name: "",
+                            dbType: "PostgreSQL",
+                            host: "localhost",
+                            port: "5432",
+                            database: "",
+                            username: "",
+                            password: ""
+                        };
+                        this.dialogVisible = true;
+                    },
+                    openEditDsDialog: function (ds) {
+                        this.dialogType = "edit";
+                        this.dialogTitle = "編輯資料庫連線";
+                        this.dsForm = {
+                            id: ds.id,
+                            name: ds.name,
+                            dbType: ds.dbType,
+                            host: ds.host,
+                            port: ds.port,
+                            database: ds.database,
+                            username: ds.username,
+                            password: ""
+                        };
+                        this.dialogVisible = true;
+                    },
+                    openDeleteDsDialog: function (ds) {
+                        this.dialogType = "delete";
+                        this.dialogTitle = "確認刪除資料源";
+                        this.deletingDs = ds;
+                        this.dialogVisible = true;
+                    },
+                    closeDialog: function () {
+                        this.dialogVisible = false;
+                    },
+                    submitDsForm: function () {
+                        if (!this.dsForm.name || !this.dsForm.database || !this.dsForm.username) {
+                            alert("請完整填寫資料源名稱、資料庫名稱與帳號");
+                            return;
+                        }
+                        if (this.dialogType === "add") {
+                            var maxId = this.datasources.reduce(function (m, d) { return Math.max(m, d.id); }, 0);
+                            var newDs = {
+                                id: maxId + 1,
+                                name: this.dsForm.name.trim(),
+                                dbType: this.dsForm.dbType,
+                                host: this.dsForm.host.trim(),
+                                port: this.dsForm.port.trim(),
+                                database: this.dsForm.database.trim(),
+                                username: this.dsForm.username.trim(),
+                                status: "connected",
+                                lastTested: "建立時已加密並驗證",
+                                tables: [
+                                    {
+                                        name: "biz_transaction",
+                                        businessName: "業務交易主檔",
+                                        rowCount: 5400,
+                                        sensitive: false,
+                                        selected: true,
+                                        columns: [
+                                            { name: "tx_id", type: "BIGINT", meaning: "交易編號", pk: true },
+                                            { name: "tx_amt", type: "DECIMAL", meaning: "交易金額" },
+                                            { name: "tx_date", type: "DATE", meaning: "交易日期" }
+                                        ]
+                                    }
+                                ]
+                            };
+                            this.datasources.push(newDs);
+                            this.activeDatasourceId = newDs.id;
+                            this.extractLocalSemantics(false);
+                            this.closeDialog();
+                            this.showToast("已建立資料源（密碼經 EncryptUtil 加密）", "POST /api/v1/semantic/datasources");
+                        } else {
+                            for (var i = 0; i < this.datasources.length; i++) {
+                                if (this.datasources[i].id === this.dsForm.id) {
+                                    this.datasources[i].name = this.dsForm.name.trim();
+                                    this.datasources[i].dbType = this.dsForm.dbType;
+                                    this.datasources[i].host = this.dsForm.host.trim();
+                                    this.datasources[i].port = this.dsForm.port.trim();
+                                    this.datasources[i].database = this.dsForm.database.trim();
+                                    this.datasources[i].username = this.dsForm.username.trim();
+                                    break;
+                                }
+                            }
+                            this.closeDialog();
+                            this.showToast("已更新資料源設定", "PUT /api/v1/semantic/datasources/" + this.dsForm.id);
+                        }
+                    },
+                    confirmDeleteDs: function () {
+                        if (!this.deletingDs) return;
+                        var id = this.deletingDs.id;
+                        this.datasources = this.datasources.filter(function (d) { return d.id !== id; });
+                        if (this.activeDatasourceId === id && this.datasources.length > 0) {
+                            this.activeDatasourceId = this.datasources[0].id;
+                            this.extractLocalSemantics(false);
+                        }
+                        this.closeDialog();
+                        this.showToast("已刪除資料源與對應地端語意字典", "DELETE /api/v1/semantic/datasources/" + id);
+                    },
+                    selectAllTables: function (flag) {
+                        if (!this.activeDatasource) return;
+                        this.activeDatasource.tables.forEach(function (t) { t.selected = flag; });
+                    },
+                    extractLocalSemantics: function (navigateToStep3) {
+                        if (!this.activeDatasource) return;
+                        var selected = this.activeDatasource.tables.filter(function (t) { return t.selected; });
+                        if (navigateToStep3 && selected.length === 0) {
+                            alert("請至少勾選 1 張資料表再進行地端語意萃取");
+                            return;
+                        }
+                        var entities = selected.map(function (tbl, idx) {
+                            var entityCode = "E" + (idx + 1 < 10 ? "0" + (idx + 1) : (idx + 1));
+                            var fields = tbl.columns.map(function (col, cIdx) {
+                                var fieldCode = "F" + (cIdx + 1 < 10 ? "0" + (cIdx + 1) : (cIdx + 1));
+                                return {
+                                    fieldCode: fieldCode,
+                                    meaning: col.meaning,
+                                    dataType: col.type,
+                                    realColumn: col.name,
+                                    pk: !!col.pk,
+                                    fk: col.fk || ""
+                                };
+                            });
+                            return {
+                                entityCode: entityCode,
+                                semanticName: tbl.businessName,
+                                realTable: tbl.name,
+                                fields: fields
+                            };
+                        });
+                        this.extractedEntities = entities;
+                        this.inferenceResult = null;
+                        this.executionResult = null;
+                        this.editableSql = "";
+                        this.isEditingSql = false;
+                        if (navigateToStep3) {
+                            this.currentStep = 3;
+                            this.showToast(
+                                "已於地端萃取 " + entities.length + " 個抽象實體（真實 ERD 已鎖定地端）",
+                                "POST /api/v1/semantic/datasources/" + this.activeDatasource.id + "/extract"
+                            );
+                        }
+                    },
+                    saveSemanticAdjustment: function (entity) {
+                        this.showToast(
+                            "已更新「" + entity.entityCode + "」業務語意至地端語意庫",
+                            "PUT /api/v1/semantic/catalog/" + entity.entityCode
+                        );
+                    },
+                    runZeroErdInference: function () {
+                        if (!this.questionText || !this.questionText.trim()) {
+                            alert("請輸入自然語言問題");
+                            return;
+                        }
+                        if (this.extractedEntities.length === 0) {
+                            alert("請先於步驟 2 勾選資料表並萃取地端語意");
+                            return;
+                        }
+                        var self = this;
+                        var allowedTables = this.extractedEntities.map(function (e) { return e.realTable; });
+                        this.isInferring = true;
+                        this.inferError = "";
+                        this.executeError = "";
+                        this.executionResult = null;
+                        this.isEditingSql = false;
+
+                        axios.post("/api/v1/semantic/infer", {
+                            question: this.questionText.trim(),
+                            allowedTables: allowedTables
+                        })
+                            .then(function (res) {
+                                var body = res.data;
+                                if (body && body.success && body.data) {
+                                    self.inferenceResult = body.data;
+                                    self.editableSql = body.data.rehydratedSql || "";
+                                    self.showToast(
+                                        "安全推理與終檢通過，請人工確認 SQL 後執行查詢",
+                                        "POST /api/v1/semantic/infer"
+                                    );
+                                } else {
+                                    self.inferError = (body && body.message) ? body.message : "推理失敗";
+                                }
+                            })
+                            .catch(function (err) {
+                                var msg = "呼叫安全推理 API 失敗";
+                                if (err.response && err.response.data && err.response.data.message) {
+                                    msg = err.response.data.message;
+                                }
+                                self.inferError = msg;
+                            })
+                            .finally(function () {
+                                self.isInferring = false;
+                            });
+                    },
+                    resetEditableSql: function () {
+                        if (!this.inferenceResult) return;
+                        this.editableSql = this.inferenceResult.rehydratedSql || "";
+                        this.executeError = "";
+                    },
+                    confirmAndExecuteSql: function () {
+                        if (!this.editableSql || !this.editableSql.trim()) {
+                            this.executeError = "SQL 語句不可為空";
+                            return;
+                        }
+                        var self = this;
+                        var allowedTables = this.extractedEntities.map(function (e) { return e.realTable; });
+                        this.isExecutingSql = true;
+                        this.executeError = "";
+                        this.isEditingSql = false;
+
+                        axios.post("/api/v1/semantic/execute", {
+                            sql: this.editableSql.trim(),
+                            allowedTables: allowedTables,
+                            humanEdited: this.isSqlModifiedByHuman
+                        })
+                            .then(function (res) {
+                                var body = res.data;
+                                if (body && body.success && body.data) {
+                                    self.executionResult = body.data;
+                                    self.showToast(
+                                        "人工確認並執行成功，共 " + body.data.rowCount + " 筆（" + body.data.executionTimeMs + " ms）",
+                                        "POST /api/v1/semantic/execute"
+                                    );
+                                } else {
+                                    self.executionResult = null;
+                                    self.executeError = (body && body.message) ? body.message : "SQL 執行失敗";
+                                }
+                            })
+                            .catch(function (err) {
+                                self.executionResult = null;
+                                var msg = "呼叫安全執行 API 失敗";
+                                if (err.response && err.response.data && err.response.data.message) {
+                                    msg = err.response.data.message;
+                                }
+                                self.executeError = msg;
+                            })
+                            .finally(function () {
+                                self.isExecutingSql = false;
+                            });
+                    }
+                }
+            });
+        });
+    </script>
+</head>
+
+<body>
+<div id="semantic-workbench-app" v-cloak>
+    <!-- 設定頂部切換頁籤（做法 B：資料源與欄位定義 / 領域語意辭典 Ontology） -->
+    <ul class="nav nav-tabs mt-3 mb-4">
+        <li class="nav-item">
+            <a class="nav-link active fw-semibold" aria-current="page" href="/manage/semantic/workbench">
+                <i class="fa-solid fa-database me-1"></i><span th:text="#{settings.tab.schema}">Data Source &amp; Field Definitions</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-secondary" href="/manage/semantic/ontology">
+                <i class="fa-solid fa-diagram-project me-1"></i><span th:text="#{settings.tab.ontology}">Domain Semantic Dictionary (Ontology)</span>
+            </a>
+        </li>
+    </ul>
+
+    <!-- 1. 頁面標題列（複用 CorneliusUI .csp-page-header） -->
+    <div class="csp-page-header">
+        <div>
+            <h1 class="csp-page-title">
+                <i class="fa fa-database csp-text-primary" aria-hidden="true"></i>
+                {{ $t('Data Source & Field Definitions', '資料源與欄位定義') }}
+                <span class="csp-badge-count">Zero-ERD-Leakage</span>
+            </h1>
+            <p class="text-muted small mb-0 mt-1">
+                {{ $t('On-Prem Dual-Layer MDL ➔ Sanitized Logical MDL Reasoning ➔ Local Reverse Mapping ➔ NLP2SQL Compiler ➔ LLM-SQL-Guard', 'Dual-Layer MDL 地端定義 ➔ 脫敏 Logical MDL 上雲推理 ➔ 脫敏反查 ➔ NLP2SQL Compiler 展開 Physical MDL ➔ LLM-SQL-Guard 終檢') }}
+            </p>
+        </div>
+        <button v-if="currentStep === 1" type="button" class="csp-fab-add" @click="openAddDsDialog">
+            <i class="fa fa-plus" aria-hidden="true"></i>
+            <span>{{ $t('Add Data Source', '新增資料源') }}</span>
+        </button>
+    </div>
+
+    <!-- 2. 四步驟導覽列 -->
+    <div class="sem-stepper">
+        <button type="button" class="sem-step-btn" :class="{ active: currentStep === 1, done: currentStep > 1 }" @click="currentStep = 1">
+            <span class="sem-step-num">1</span>
+            <div>
+                <div class="fw-bold small">{{ $t('Connect Database', '連接資料庫') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('On-prem encrypted credentials', '地端帳密加密連線') }}</div>
+            </div>
+        </button>
+        <button type="button" class="sem-step-btn" :class="{ active: currentStep === 2, done: currentStep > 2 }" @click="currentStep = 2">
+            <span class="sem-step-num">2</span>
+            <div>
+                <div class="fw-bold small">{{ $t('Select Tables', '勾選定義 Table') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('Least-privilege table scope', '最小授權範圍選擇') }}</div>
+            </div>
+        </button>
+        <button type="button" class="sem-step-btn" :class="{ active: currentStep === 3, done: currentStep > 3 }" @click="currentStep = 3">
+            <span class="sem-step-num">3</span>
+            <div>
+                <div class="fw-bold small">{{ $t('Local MDL Mapping', '地端語意對照') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('Logical MDL vs Physical ERD', '雲端語意 vs 地端 ERD') }}</div>
+            </div>
+        </button>
+        <button type="button" class="sem-step-btn" :class="{ active: currentStep === 4 }" @click="currentStep = 4">
+            <span class="sem-step-num">4</span>
+            <div>
+                <div class="fw-bold small">{{ $t('Zero-ERD Sandbox', '零外流推理沙盒') }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ $t('Reverse Map + SQL Guard', '反查還原 + SQL Guard') }}</div>
+            </div>
+        </button>
+    </div>
+
+    <!-- ==================== STEP 1: 資料庫連線管理 ==================== -->
+    <div v-if="currentStep === 1">
+        <div class="csp-card-grid">
+            <div v-for="ds in datasources" :key="ds.id"
+                 class="csp-dept-card"
+                 :class="{ selected: ds.id === activeDatasourceId }"
+                 @click="selectDatasource(ds)">
+                <div>
+                    <div class="csp-dept-card-header">
+                        <span class="csp-dept-badge">
+                            <i class="fa fa-server"></i> {{ ds.dbType }}
+                        </span>
+                        <span class="sem-pill" :class="ds.status === 'connected' ? 'sem-pill-safe' : 'sem-pill-muted'">
+                            <i class="fa" :class="ds.status === 'connected' ? 'fa-check-circle' : 'fa-clock-o'"></i>
+                            {{ ds.status === 'connected' ? $t('Connected', '已連線') : $t('Untested', '未測試') }}
+                        </span>
+                    </div>
+                    <div class="csp-dept-name">{{ ds.name }}</div>
+                    <div class="csp-dept-meta flex-column align-items-start gap-1">
+                        <span><i class="fa fa-link me-1"></i>{{ ds.host }}:{{ ds.port }} / {{ ds.database }}</span>
+                        <span><i class="fa fa-user-secret me-1"></i>{{ $t('User: ', '帳號：') }}{{ ds.username }} ({{ $t('password encrypted', '密碼已加密') }})</span>
+                        <span><i class="fa fa-table me-1"></i>{{ $t(ds.tables.length + ' scannable tables', '可掃描資料表：' + ds.tables.length + ' 張') }} · {{ ds.lastTested }}</span>
+                    </div>
+                </div>
+                <div class="csp-dept-card-actions" @click.stop>
+                    <button type="button" class="csp-btn-icon" :title="$t('Test connection', '測試連線')" @click="testConnection(ds)">
+                        <i class="fa fa-plug"></i>
+                    </button>
+                    <button type="button" class="csp-btn-icon" :title="$t('Edit connection', '編輯連線')" @click="openEditDsDialog(ds)">
+                        <i class="fa fa-pencil"></i>
+                    </button>
+                    <button type="button" class="csp-btn-icon danger" :title="$t('Delete data source', '刪除資料源')" @click="openDeleteDsDialog(ds)">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end" v-if="activeDatasource">
+            <button type="button" class="csp-btn csp-btn-primary" @click="currentStep = 2">
+                {{ $t('Select Tables from "' + activeDatasource.name + '"', '使用「' + activeDatasource.name + '」挑選資料表') }} <i class="fa fa-arrow-right ms-1"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== STEP 2: 勾選資料表與地端定義 ==================== -->
+    <div v-if="currentStep === 2 && activeDatasource">
+        <div class="csp-search-panel">
+            <div class="row g-2 align-items-center">
+                <div class="col-12 col-md-6">
+                    <div class="csp-input-group">
+                        <i class="fa fa-search csp-input-icon"></i>
+                        <input type="text" class="csp-form-input" :placeholder="$t('Search table name or business purpose...', '搜尋資料表名稱或業務用途...')" v-model="tableKeyword" />
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <button type="button" class="csp-btn csp-btn-secondary w-100" @click="selectAllTables(true)">
+                        <i class="fa fa-check-square-o"></i> {{ $t('Select All', '全部勾選') }}
+                    </button>
+                </div>
+                <div class="col-6 col-md-3">
+                    <button type="button" class="csp-btn csp-btn-secondary w-100" @click="selectAllTables(false)">
+                        <i class="fa fa-square-o"></i> {{ $t('Clear Selection', '清除勾選') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="csp-card-grid">
+            <div v-for="tbl in filteredTables" :key="tbl.name"
+                 class="csp-dept-card"
+                 :class="{ selected: tbl.selected }"
+                 @click="tbl.selected = !tbl.selected">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="d-flex align-items-center gap-2 fw-bold text-dark mb-0" style="cursor: pointer;" @click.stop>
+                            <input type="checkbox" v-model="tbl.selected" />
+                            <span class="sem-code">{{ tbl.name }}</span>
+                        </label>
+                        <span v-if="tbl.sensitive" class="sem-pill sem-pill-warn">
+                            <i class="fa fa-exclamation-circle"></i> {{ $t('Contains PII', '含敏感欄位') }}
+                        </span>
+                    </div>
+                    <div class="csp-dept-name" style="font-size: 1rem;">{{ tbl.businessName }}</div>
+                    <div class="csp-dept-meta mb-2">
+                        <span><i class="fa fa-columns me-1"></i>{{ $t(tbl.columns.length + ' columns', tbl.columns.length + ' 個欄位') }}</span>
+                        <span><i class="fa fa-list-ol me-1"></i>{{ $t('~' + tbl.rowCount + ' rows', '約 ' + tbl.rowCount + ' 筆') }}</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <span v-for="col in tbl.columns" :key="col.name" class="sem-code" style="font-size: 0.72rem;">
+                            {{ col.name }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center">
+            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 1">
+                <i class="fa fa-arrow-left"></i> {{ $t('Previous', '上一步') }}
+            </button>
+            <button type="button" class="csp-btn csp-btn-primary" @click="extractLocalSemantics(true)">
+                <i class="fa fa-magic"></i> {{ $t('Generate Local MDL (' + selectedTableCount + ' tables selected)', '產生本機語意定義（已選 ' + selectedTableCount + ' 張表）') }}
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== STEP 3: 雲端語意 vs 地端 ERD 雙欄對照 ==================== -->
+    <div v-if="currentStep === 3">
+        <div class="row g-3 mb-3">
+            <!-- 左欄：雲端 AI 可見 -->
+            <div class="col-12 col-lg-6">
+                <div class="sem-panel sem-panel-cloud">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0 fw-bold">
+                            <i class="fa fa-cloud text-primary me-1"></i> {{ $t('Logical MDL (Sanitized, Safe for AI)', 'Logical MDL（脫敏語意，可送雲端 AI）') }}
+                        </h5>
+                        <span class="sem-pill sem-pill-cloud">{{ $t('No tableReference / physical SQL', '無 tableReference / 物理公式') }}</span>
+                    </div>
+
+                    <div v-for="ent in extractedEntities" :key="ent.entityCode" class="sem-entity-box">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2 flex-grow-1">
+                                <span class="sem-code fw-bold text-primary">{{ ent.entityCode }}</span>
+                                <input type="text" class="csp-form-input" style="height: 36px !important; padding-left: 12px;" v-model="ent.semanticName" />
+                            </div>
+                            <button type="button" class="csp-btn-icon" :title="$t('Save semantic definition', '儲存語意校正')" @click="saveSemanticAdjustment(ent)">
+                                <i class="fa fa-save"></i>
+                            </button>
+                        </div>
+                        <div v-for="f in ent.fields" :key="f.fieldCode" class="d-flex align-items-center gap-2 py-1 border-top">
+                            <span class="sem-code">{{ ent.entityCode }}.{{ f.fieldCode }}</span>
+                            <input type="text" class="form-control form-control-sm" v-model="f.meaning" />
+                            <span class="text-muted small text-nowrap">{{ f.dataType }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右欄：僅存地端 ERD 字典 -->
+            <div class="col-12 col-lg-6">
+                <div class="sem-panel sem-panel-local">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0 fw-bold">
+                            <i class="fa fa-lock text-success me-1"></i> {{ $t('Physical MDL (On-Premise Compiler Only)', 'Physical MDL（地端 NLP2SQL Compiler 專用，永不離境）') }}
+                        </h5>
+                        <span class="sem-pill sem-pill-safe">On-Premise MDL Vault</span>
+                    </div>
+
+                    <div v-for="ent in extractedEntities" :key="'vault-' + ent.entityCode" class="sem-entity-box">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="sem-code text-primary fw-bold">{{ ent.entityCode }}</span>
+                            <i class="fa fa-exchange text-muted"></i>
+                            <span class="sem-code text-success fw-bold">{{ ent.realTable }}</span>
+                        </div>
+                        <div v-for="f in ent.fields" :key="'v-' + f.fieldCode" class="d-flex justify-content-between align-items-center py-1 border-top small">
+                            <div>
+                                <span class="sem-code">{{ f.fieldCode }}</span>
+                                <i class="fa fa-long-arrow-right mx-1 text-muted"></i>
+                                <span class="sem-code">{{ ent.realTable }}.{{ f.realColumn }}</span>
+                            </div>
+                            <span v-if="f.fk" class="sem-pill sem-pill-muted">FK ➔ {{ f.fk }}</span>
+                            <span v-else-if="f.pk" class="sem-pill sem-pill-safe">PK</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center">
+            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 2">
+                <i class="fa fa-arrow-left"></i> {{ $t('Back to Table Selection', '重新勾選資料表') }}
+            </button>
+            <button type="button" class="csp-btn csp-btn-primary" @click="currentStep = 4">
+                {{ $t('Go to Zero-ERD Sandbox', '前往零外流推理沙盒') }} <i class="fa fa-arrow-right ms-1"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== STEP 4: 零外流推理與反查沙盒 ==================== -->
+    <div v-if="currentStep === 4">
+        <div class="csp-search-panel">
+            <div class="row g-2 align-items-center mb-2">
+                <div class="col-12 col-md-9">
+                    <div class="csp-input-group">
+                        <i class="fa fa-commenting-o csp-input-icon"></i>
+                        <input type="text" class="csp-form-input" :placeholder="$t('Enter natural language query...', '輸入自然語言查詢問題...')" v-model="questionText" @keyup.enter="runZeroErdInference" />
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <button type="button" class="csp-btn csp-btn-primary w-100" @click="runZeroErdInference" :disabled="isInferring">
+                        <i class="fa" :class="isInferring ? 'fa-spinner fa-spin' : 'fa-shield'"></i>
+                        {{ isInferring ? $t('Running inference...', '推理與查詢中...') : $t('Run Safe Inference', '執行安全推理') }}
+                    </button>
+                </div>
+            </div>
+            <div v-if="inferError" class="alert alert-danger py-2 px-3 small mb-2">{{ inferError }}</div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="small text-muted">{{ $t('Quick examples:', '快捷範例：') }}</span>
+                <button v-for="q in sampleQuestions" :key="q" type="button" class="btn btn-sm btn-outline-secondary rounded-pill" @click="questionText = q; runZeroErdInference()">
+                    {{ q }}
+                </button>
+            </div>
+        </div>
+
+        <div v-if="inferenceResult" class="row g-3 mb-3">
+            <div class="col-12 col-lg-4">
+                <div class="sem-panel sem-panel-cloud">
+                    <h6 class="fw-bold mb-2"><i class="fa fa-cloud-upload text-primary me-1"></i> {{ $t('1. Sanitized Cloud Payload', '1. 送往雲端 AI 的脫敏 Payload') }}</h6>
+                    <p class="small text-muted mb-2">{{ $t('Contains only question and abstract codes — zero real table/column names:', '僅含問題與抽象語意代號，無任何真實 Table/Column：') }}</p>
+                    <pre class="sem-pre" style="max-height: 280px;">{{ inferenceResult.cloudPayloadJson }}</pre>
+                </div>
+            </div>
+            <div class="col-12 col-lg-4">
+                <div class="sem-panel sem-panel-cloud">
+                    <h6 class="fw-bold mb-2"><i class="fa fa-cloud-download text-primary me-1"></i> {{ $t('2. Abstract Logical SQL', '2. 雲端 AI 回傳之抽象 SQL') }}</h6>
+                    <p class="small text-muted mb-2">{{ $t('Logical query generated against abstract symbols only:', '雲端模型僅針對抽象代號產生邏輯查詢：') }}</p>
+                    <pre class="sem-pre">{{ inferenceResult.abstractSql }}</pre>
+                </div>
+            </div>
+            <div class="col-12 col-lg-4">
+                <div class="sem-panel sem-panel-local">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0"><i class="fa fa-shield text-success me-1"></i> 3. NLP2SQL Compiler + LLM-SQL-Guard</h6>
+                        <div class="d-flex align-items-center gap-1">
+                            <button v-if="isSqlModifiedByHuman" type="button" class="csp-btn-icon" :title="$t('Restore generated SQL', '還原為 AI 產出 SQL')" @click="resetEditableSql">
+                                <i class="fa fa-undo"></i>
+                            </button>
+                            <button type="button" class="csp-btn-icon" :title="isEditingSql ? $t('Finish editing', '完成編輯') : $t('Edit SQL manually', '手動編輯 SQL')" @click="isEditingSql = !isEditingSql">
+                                <i class="fa" :class="isEditingSql ? 'fa-check text-success' : 'fa-pencil'"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-2">{{ $t('Reverse Map ➔ NLP2SQL Compiler Physical MDL ➔ LLM-SQL-Guard Check:', '脫敏反查 ➔ NLP2SQL Compiler 展開 Physical MDL ➔ LLM-SQL-Guard 終檢：') }}</p>
+
+                    <pre v-if="!isEditingSql" class="sem-pre mb-3">{{ editableSql }}</pre>
+                    <textarea v-else class="sem-sql-editor mb-3" v-model="editableSql" spellcheck="false"></textarea>
+
+                    <div class="d-flex flex-column gap-1">
+                        <span v-for="chk in inferenceResult.guardChecks" :key="chk" class="sem-pill sem-pill-safe">
+                            <i class="fa fa-check-circle"></i> {{ chk }}
+                        </span>
+                        <span v-if="isSqlModifiedByHuman" class="sem-pill sem-pill-warn">
+                            <i class="fa fa-pencil"></i> {{ $t('Edited by human · re-verified by LLM-SQL-Guard before execution', '已由人工編輯 · 執行前將再次通過 LLM-SQL-Guard 複檢') }}
+                        </span>
+                    </div>
+
+                    <!-- Human-in-the-Loop 人工確認與執行關卡 -->
+                    <div class="sem-hitl-box">
+                        <div class="small text-secondary mb-2">
+                            <i class="fa fa-user-check text-primary me-1"></i>
+                            <strong>{{ $t('Human-in-the-Loop Approval', '人工審核確認') }}</strong>: {{ $t('Verify SQL (or click edit) before executing.', '請確認 SQL 正確（或點右上角 ✏️ 修改）後再執行查詢') }}
+                        </div>
+                        <div v-if="executeError" class="alert alert-danger py-2 px-3 small mb-2">{{ executeError }}</div>
+                        <button type="button" class="csp-btn csp-btn-primary w-100" @click="confirmAndExecuteSql" :disabled="isExecutingSql">
+                            <i class="fa" :class="isExecutingSql ? 'fa-spinner fa-spin' : 'fa-play-circle'"></i>
+                            {{ isExecutingSql ? $t('Re-checking & executing...', '複檢與查詢中...') : $t('Approve SQL & Execute', '確認 SQL 並執行查詢') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- 4. 人工確認並通過二次複檢後，才顯示地端資料庫真實查詢結果表格 -->
+            <div class="col-12" v-if="executionResult">
+                <div class="sem-panel sem-panel-local">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h6 class="fw-bold mb-0">
+                            <i class="fa fa-table text-success me-1"></i> {{ $t('4. On-Premise Query Results (SQLite dhf.sqlite)', '4. 地端資料庫真實查詢結果（SQLite dhf.sqlite）') }}
+                        </h6>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span v-for="chk in executionResult.guardChecks" :key="chk" class="sem-pill sem-pill-safe">
+                                <i class="fa fa-check-circle"></i> {{ chk }}
+                            </span>
+                            <span class="sem-pill sem-pill-cloud">
+                                {{ $t(executionResult.rowCount + ' rows · ' + executionResult.executionTimeMs + ' ms', '共 ' + executionResult.rowCount + ' 筆 · ' + executionResult.executionTimeMs + ' ms') }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="table-responsive" v-if="executionResult.columns && executionResult.columns.length > 0">
+                        <table class="table table-hover table-sm align-middle mb-0 bg-white">
+                            <thead class="table-light">
+                                <tr>
+                                    <th v-for="col in executionResult.columns" :key="col" class="small text-secondary">{{ col }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(row, rIdx) in executionResult.rows" :key="rIdx">
+                                    <td v-for="(cell, cIdx) in row" :key="cIdx" class="small">{{ cell }}</td>
+                                </tr>
+                                <tr v-if="!executionResult.rows || executionResult.rows.length === 0">
+                                    <td :colspan="executionResult.columns.length" class="text-center text-muted py-3 small">
+                                        {{ $t('Query succeeded with 0 matching rows.', '查詢成功，但目前無符合條件的資料列') }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-start">
+            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 3">
+                <i class="fa fa-arrow-left"></i> {{ $t('Back to MDL Mapping', '返回語意對照') }}
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== Dialog（遵循 CorneliusUI 遮罩互動鐵律） ==================== -->
+    <div class="csp-dialog-overlay" :class="{ active: dialogVisible }" @click.self="if (dialogType === 'delete') closeDialog()">
+        <!-- 新增 / 編輯資料源（表單類：禁止點背景誤關） -->
+        <div v-if="dialogType === 'add' || dialogType === 'edit'" class="csp-dialog-modal">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title">
+                    <i class="fa csp-text-primary" :class="dialogType === 'add' ? 'fa-plus-circle' : 'fa-pencil'"></i>
+                    {{ dialogType === 'add' ? $t('Add Data Source', '新增資料源') : $t('Edit Data Source', '編輯資料源') }}
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Data Source Name', '資料源名稱') }}</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-tag csp-input-icon"></i>
+                            <input type="text" class="csp-form-input" :placeholder="$t('e.g. Core HR DB', '例如：核心財務庫')" v-model="dsForm.name" />
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Database Engine', '資料庫引擎') }}</label>
+                        <select class="csp-form-select" v-model="dsForm.dbType">
+                            <option value="MySQL">MySQL</option>
+                            <option value="PostgreSQL">PostgreSQL</option>
+                            <option value="SQLite">SQLite</option>
+                            <option value="Oracle">Oracle</option>
+                            <option value="SQL Server">SQL Server</option>
+                        </select>
+                    </div>
+                    <div class="col-8">
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Host', '主機位置 (Host)') }}</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-server csp-input-icon"></i>
+                            <input type="text" class="csp-form-input" placeholder="127.0.0.1" v-model="dsForm.host" />
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Port', '連接埠 (Port)') }}</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-plug csp-input-icon"></i>
+                            <input type="text" class="csp-form-input" placeholder="3306" v-model="dsForm.port" />
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Database / Schema', '資料庫名稱 / Schema') }}</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-database csp-input-icon"></i>
+                            <input type="text" class="csp-form-input" :placeholder="$t('e.g. csp_prod_ro', '例如：csp_prod_ro')" v-model="dsForm.database" />
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Read-Only Username', '唯讀帳號') }}</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-user csp-input-icon"></i>
+                            <input type="text" class="csp-form-input" :placeholder="$t('SELECT-only user recommended', '建議使用 SELECT 唯讀帳號')" v-model="dsForm.username" />
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Password (Encrypted via EncryptUtil)', '連線密碼（EncryptUtil 加密儲存）') }}</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-key csp-input-icon"></i>
+                            <input type="password" class="csp-form-input" autocomplete="new-password" :placeholder="$t('Encrypted & stored locally only', '僅送往地端加密保存')" v-model="dsForm.password" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
+                <button type="button" class="csp-btn csp-btn-primary" @click="submitDsForm">
+                    <i class="fa fa-check"></i> {{ $t('Save Connection', '儲存連線') }}
+                </button>
+            </div>
+        </div>
+
+        <!-- 刪除確認（純提醒確認類：允許點背景快速關閉） -->
+        <div v-if="dialogType === 'delete'" class="csp-dialog-modal">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title text-danger">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    {{ $t('Confirm Delete Data Source', '確認刪除資料源') }}
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body" v-if="deletingDs">
+                <p class="text-secondary mb-2">{{ $t('Are you sure you want to delete this data source and its local semantic dictionary?', '確定要刪除此資料源與其地端語意字典嗎？') }}</p>
+                <div class="p-3 bg-light rounded border">
+                    <div class="fw-bold text-dark">{{ deletingDs.name }}</div>
+                    <div class="text-muted small">{{ deletingDs.dbType }} · {{ deletingDs.host }}/{{ deletingDs.database }}</div>
+                </div>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
+                <button type="button" class="csp-btn csp-btn-danger" @click="confirmDeleteDs">
+                    <i class="fa fa-trash"></i> {{ $t('Delete', '確認刪除') }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模擬 RESTful 操作 Toast -->
+    <div v-if="toast.visible" class="sem-toast">
+        <i class="fa fa-check-circle text-success"></i>
+        <span>{{ toast.message }}</span>
+        <code>{{ toast.endpoint }}</code>
+    </div>
+</div>
+</body>
+</html>
+

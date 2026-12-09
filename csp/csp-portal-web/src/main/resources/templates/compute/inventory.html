@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{compute.inventory.title}">AI Compute Resource Inventory · HR@IS</title>
+</head>
+
+<body>
+<div th:fragment="content">
+    <div id="computeInventoryApp" v-cloak>
+        <!-- 頁面標題區（複用 CorneliusUI .csp-page-header） -->
+        <div class="csp-page-header">
+            <div class="csp-page-title">
+                <h2><i class="fa-solid fa-microchip me-2"></i>{{ $t('AI Compute Resource Inventory', 'AI 算力資源盤點') }}</h2>
+                <span class="csp-badge-count">{{ $t(summary.totalCount + ' Nodes', '共 ' + summary.totalCount + ' 個節點') }}</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size: 0.78rem;">
+                    Community Edition
+                </span>
+            </div>
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                <button class="csp-btn"
+                        :class="aiComputeEnabled ? 'csp-btn-primary' : 'csp-btn-secondary'"
+                        @click="toggleMasterSwitch" :disabled="togglingMaster"
+                        :title="$t('Determinism & Security First: AI compute stays on standby like tap water and opens on demand.', '確定性與安全優先：AI 算力如自來水預設待機，按需手動開啟即用')">
+                    <i class="fa-solid me-1" :class="aiComputeEnabled ? 'fa-toggle-on' : 'fa-toggle-off'"></i>
+                    {{ $t('AI Switch: ', 'AI 總開關：') }}{{ aiComputeEnabled ? $t('● ON Active', '● ON 算力已開啟') : $t('○ OFF Standby (Determinism First)', '○ OFF 待機（確定性優先）') }}
+                </button>
+                <button class="csp-btn csp-btn-secondary" @click="probeAll"
+                        :disabled="probingAll || !aiComputeEnabled"
+                        :title="aiComputeEnabled ? $t('Run full health probe', '執行全量健康探測') : $t('AI compute is on standby (OFF). Enable switch to probe.', 'AI 算力待機中 (OFF)，開啟後可執行探測')">
+                    <i class="fa-solid fa-heart-pulse me-1" :class="{ 'fa-beat': probingAll }"></i>
+                    {{ probingAll ? $t('Probing...', '全量探測中...') : $t('Probe All', '全量健康探測') }}
+                </button>
+                <button class="csp-fab-add" @click="openCreateDialog">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>{{ $t('Add Node', '新增算力節點') }}</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 確定性與安全優先狀態提示橫幅 -->
+        <div v-if="!aiComputeEnabled" class="alert alert-secondary py-2 px-3 mb-3 d-flex justify-content-between align-items-center">
+            <span>
+                <i class="fa-solid fa-shield-halved me-2"></i>
+                <strong>{{ $t('Determinism & Security First (AI Compute on Standby)', '確定性與安全優先（AI 算力待機中）') }}</strong>:
+                {{ $t('AI compute is plumbed like tap water and ready on demand. Primary route is currently ', 'AI 算力如自來水隨時就緒，目前主力路由為 ') }}<code>NONE</code>{{ $t(' — zero idle local model loading and zero unintended external API calls. Click the AI Switch to enable on demand.', '，筆電端不空轉載入模型、不發起外部請求；需要時點擊右上角「AI 總開關」即可按需開啟。') }}
+            </span>
+        </div>
+
+        <!-- 4 張 KPI 摘要卡片 -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">{{ $t('Total Compute Nodes', '總算力節點數') }}</div>
+                        <div class="fs-3 fw-bold text-dark">{{ summary.totalCount }}</div>
+                        <div class="small text-muted mt-1">{{ $t('On-Prem / Cloud / Edge', '地端 / 雲端 / 邊緣') }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 4px solid #16a34a !important;">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">{{ $t('Healthy Online (OK)', '健康在線 (OK)') }}</div>
+                        <div class="fs-3 fw-bold text-success">{{ summary.healthyCount }}</div>
+                        <div class="small text-muted mt-1">{{ $t('Ready for inference', '可正常提供推理服務') }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 4px solid #d97706 !important;">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">{{ $t('Degraded (DEGRADED)', '高延遲警示 (DEGRADED)') }}</div>
+                        <div class="fs-3 fw-bold text-warning">{{ summary.degradedCount }}</div>
+                        <div class="small text-muted mt-1">TTFT &gt; 1200ms</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 4px solid #dc2626 !important;">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">{{ $t('Circuit Open (CIRCUIT_OPEN)', '熔斷異常 (CIRCUIT_OPEN)') }}</div>
+                        <div class="fs-3 fw-bold text-danger">{{ summary.circuitOpenCount }}</div>
+                        <div class="small text-muted mt-1">{{ $t('Check connection or switch route', '建議檢查連線或切換路由') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 搜尋與篩選列（複用 CorneliusUI .csp-search-panel） -->
+        <div class="csp-search-panel">
+            <div class="csp-input-group" style="flex: 2;">
+                <i class="fa-solid fa-magnifying-glass csp-input-icon"></i>
+                <input type="text" class="csp-form-input" v-model="filters.keyword"
+                       :placeholder="$t('Search node name, model, or endpoint URL...', '搜尋節點名稱、模型或端點 URL...')" @keyup.enter="loadNodes">
+            </div>
+            <div style="min-width: 170px;">
+                <select class="csp-form-select" v-model="filters.nodeType" @change="loadNodes">
+                    <option value="ALL">{{ $t('All Types', '全部類型') }}</option>
+                    <option value="ON_PREM">{{ $t('On-Prem (ON_PREM)', '地端 (ON_PREM)') }}</option>
+                    <option value="CLOUD">{{ $t('Cloud (CLOUD)', '雲端 (CLOUD)') }}</option>
+                    <option value="EDGE">{{ $t('Edge (EDGE)', '邊緣 (EDGE)') }}</option>
+                </select>
+            </div>
+            <div style="min-width: 170px;">
+                <select class="csp-form-select" v-model="filters.status" @change="loadNodes">
+                    <option value="ALL">{{ $t('All Statuses', '全部狀態') }}</option>
+                    <option value="STANDBY">{{ $t('Standby (STANDBY)', '待機不載入 (STANDBY)') }}</option>
+                    <option value="OK">{{ $t('Healthy (OK)', '健康 (OK)') }}</option>
+                    <option value="DEGRADED">{{ $t('Degraded (DEGRADED)', '高延遲 (DEGRADED)') }}</option>
+                    <option value="CIRCUIT_OPEN">{{ $t('Circuit Open (CIRCUIT_OPEN)', '熔斷 (CIRCUIT_OPEN)') }}</option>
+                    <option value="DISABLED">{{ $t('Disabled (DISABLED)', '已停用 (DISABLED)') }}</option>
+                </select>
+            </div>
+            <button class="csp-btn csp-btn-primary" @click="loadNodes">
+                <i class="fa-solid fa-filter me-1"></i>{{ $t('Filter', '篩選') }}
+            </button>
+        </div>
+
+        <!-- 提示訊息 -->
+        <div v-if="toast.message" class="alert py-2 px-3 mb-3 d-flex justify-content-between align-items-center"
+             :class="toast.type === 'error' ? 'alert-danger' : 'alert-success'">
+            <span>{{ toast.message }}</span>
+            <button type="button" class="btn-close btn-sm" @click="toast.message = ''"></button>
+        </div>
+
+        <!-- 算力節點清單 -->
+        <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>{{ $t('Node Name / Role', '節點名稱 / 角色') }}</th>
+                        <th>{{ $t('Type / Provider', '類型 / 供應器') }}</th>
+                        <th>{{ $t('Model / Endpoint', '模型 / 端點') }}</th>
+                        <th>{{ $t('Status', '狀態') }}</th>
+                        <th>{{ $t('Latency', '延遲') }}</th>
+                        <th>{{ $t('Last Probed', '最後探測') }}</th>
+                        <th class="text-end">{{ $t('Actions', '操作') }}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr v-if="loading">
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <i class="fa-solid fa-spinner fa-spin me-2"></i>{{ $t('Loading compute nodes...', '載入算力節點中...') }}
+                        </td>
+                    </tr>
+                    <tr v-else-if="nodes.length === 0">
+                        <td colspan="7" class="text-center py-4 text-muted">{{ $t('No matching compute nodes found.', '查無符合條件的算力節點') }}</td>
+                    </tr>
+                    <tr v-for="node in nodes" :key="node.id">
+                        <td>
+                            <div class="fw-semibold text-dark">{{ node.nodeName }}</div>
+                            <div class="d-flex gap-1 mt-1">
+                                <span v-if="node.isPrimary" class="badge bg-primary">{{ $t('Primary', '主力 (Primary)') }}</span>
+                                <span v-if="node.isFallback" class="badge bg-info text-dark">{{ $t('Fallback', '備援 (Fallback)') }}</span>
+                                <span v-if="node.hasApiKey" class="badge bg-light text-secondary border">
+                                    <i class="fa-solid fa-lock me-1"></i>{{ $t('Encrypted Key', 'API Key 已加密') }}
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary-subtle text-dark border me-1">{{ node.nodeType }}</span>
+                            <div class="small text-muted mt-1">{{ node.providerType }}</div>
+                        </td>
+                        <td>
+                            <div class="fw-medium">{{ node.modelName }}</div>
+                            <div class="small text-muted text-truncate" style="max-width: 240px;" :title="node.endpointUrl">
+                                {{ node.endpointUrl }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge" :class="statusBadgeClass(node.status)">{{ node.status }}</span>
+                        </td>
+                        <td>
+                            <span v-if="node.latencyMs != null">{{ node.latencyMs }} ms</span>
+                            <span v-else class="text-muted">--</span>
+                        </td>
+                        <td class="small text-muted">{{ node.lastProbedAt || $t('Not probed', '尚未探測') }}</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <button class="csp-btn-icon"
+                                        :title="aiComputeEnabled ? $t('Probe node health', '即時健康探測') : $t('Enable AI Switch first', '請先開啟 AI 總開關')"
+                                        @click="probeOne(node)" :disabled="probingId === node.id || !aiComputeEnabled">
+                                    <i class="fa-solid fa-stethoscope" :class="{ 'fa-spin': probingId === node.id }"></i>
+                                </button>
+                                <button class="csp-btn-icon" :title="$t('Edit node', '編輯節點')" @click="openEditDialog(node)">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button class="csp-btn-icon" :title="node.enabled ? $t('Disable node', '停用節點') : $t('Enable node', '啟用節點')"
+                                        @click="toggleEnable(node)">
+                                    <i class="fa-solid" :class="node.enabled ? 'fa-toggle-on text-success' : 'fa-toggle-off text-muted'"></i>
+                                </button>
+                                <button class="csp-btn-icon text-danger" :title="$t('Delete node', '刪除節點')" @click="openDeleteDialog(node)">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 新增／編輯算力節點 Dialog（表單編輯類：嚴禁點背景遮罩誤關） -->
+        <div v-if="formDialog.visible" class="csp-dialog-overlay">
+            <div class="csp-dialog-modal" style="max-width: 560px; width: 95%;" @click.stop>
+                <div class="csp-dialog-header">
+                    <h4 class="csp-dialog-title">
+                        {{ formDialog.isEdit ? $t('Edit Compute Node', '編輯算力節點') : $t('Add Compute Node', '新增算力節點') }}
+                    </h4>
+                    <button class="csp-dialog-close" @click="closeFormDialog">&times;</button>
+                </div>
+                <div class="csp-dialog-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">{{ $t('Node Name *', '節點名稱 *') }}</label>
+                            <input type="text" class="csp-form-input" v-model="formDialog.form.nodeName"
+                                   :placeholder="$t('e.g. local-macbook-pro', '例如 local-macbook-pro')">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">{{ $t('Deployment Type *', '部署類型 *') }}</label>
+                            <select class="csp-form-select" v-model="formDialog.form.nodeType">
+                                <option value="ON_PREM">{{ $t('On-Prem (ON_PREM)', '地端 (ON_PREM)') }}</option>
+                                <option value="CLOUD">{{ $t('Cloud (CLOUD)', '雲端 (CLOUD)') }}</option>
+                                <option value="EDGE">{{ $t('Edge (EDGE)', '邊緣 (EDGE)') }}</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">{{ $t('Provider Type *', '供應器類型 *') }}</label>
+                            <select class="csp-form-select" v-model="formDialog.form.providerType">
+                                <option value="OLLAMA">Ollama</option>
+                                <option value="OPENAI_COMPATIBLE">OpenAI-Compatible</option>
+                                <option value="VLLM">vLLM</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">{{ $t('Endpoint URL *', '端點 URL *') }}</label>
+                            <input type="text" class="csp-form-input" v-model="formDialog.form.endpointUrl"
+                                   placeholder="http://127.0.0.1:11434">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">{{ $t('Model Name *', '模型名稱 *') }}</label>
+                            <input type="text" class="csp-form-input" v-model="formDialog.form.modelName"
+                                   :placeholder="$t('e.g. qwen2.5:7b or gpt-4o-mini', 'qwen2.5:7b 或 gpt-4o-mini')">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">
+                                {{ $t('API Key (Optional, encrypted via EncryptUtil)', 'API Key（選填，將透過 EncryptUtil 加密儲存）') }}
+                            </label>
+                            <input type="password" class="csp-form-input" v-model="formDialog.form.apiKey"
+                                   :placeholder="formDialog.isEdit ? $t('Leave blank to keep existing key', '留空表示維持既有金鑰不變') : $t('Optional for local Ollama', '地端 Ollama 可留空')">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">{{ $t('Remark', '備註') }}</label>
+                            <input type="text" class="csp-form-input" v-model="formDialog.form.remark"
+                                   :placeholder="$t('Node description', '節點用途說明')">
+                        </div>
+                    </div>
+                </div>
+                <div class="csp-dialog-footer">
+                    <button class="csp-btn csp-btn-secondary" @click="closeFormDialog">{{ $t('Cancel', '取消') }}</button>
+                    <button class="csp-btn csp-btn-primary" @click="submitForm" :disabled="saving">
+                        {{ saving ? $t('Saving...', '儲存中...') : $t('Save', '確認儲存') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 刪除確認 Dialog（純確認類：允許點擊背景關閉） -->
+        <div v-if="deleteDialog.visible" class="csp-dialog-overlay" @click="deleteDialog.visible = false">
+            <div class="csp-dialog-modal" style="max-width: 420px; width: 92%;" @click.stop>
+                <div class="csp-dialog-header">
+                    <h4 class="csp-dialog-title">{{ $t('Confirm Delete Node', '確認刪除算力節點') }}</h4>
+                    <button class="csp-dialog-close" @click="deleteDialog.visible = false">&times;</button>
+                </div>
+                <div class="csp-dialog-body">
+                    {{ $t('Are you sure you want to remove node ', '確定要移除算力節點 ') }}<strong>{{ deleteDialog.node ? deleteDialog.node.nodeName : '' }}</strong>{{ $t('? This action cannot be undone.', ' 嗎？此操作無法復原。') }}
+                </div>
+                <div class="csp-dialog-footer">
+                    <button class="csp-btn csp-btn-secondary" @click="deleteDialog.visible = false">{{ $t('Cancel', '取消') }}</button>
+                    <button class="csp-btn csp-btn-danger" @click="confirmDelete">{{ $t('Delete', '確認刪除') }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#computeInventoryApp',
+            data: {
+                loading: false,
+                saving: false,
+                togglingMaster: false,
+                probingAll: false,
+                probingId: null,
+                aiComputeEnabled: false,
+                summary: { totalCount: 0, healthyCount: 0, degradedCount: 0, circuitOpenCount: 0 },
+                nodes: [],
+                filters: { nodeType: 'ALL', status: 'ALL', keyword: '' },
+                toast: { type: 'success', message: '' },
+                formDialog: {
+                    visible: false,
+                    isEdit: false,
+                    form: {
+                        id: null, nodeName: '', nodeType: 'ON_PREM', providerType: 'OLLAMA',
+                        endpointUrl: '', modelName: '', apiKey: '', enabled: true, remark: ''
+                    }
+                },
+                deleteDialog: { visible: false, node: null }
+            },
+            mounted: function () {
+                this.loadNodes();
+            },
+            methods: {
+                showToast: function (type, message) {
+                    this.toast.type = type;
+                    this.toast.message = message;
+                },
+                statusBadgeClass: function (status) {
+                    if (status === 'OK') return 'bg-success';
+                    if (status === 'DEGRADED') return 'bg-warning text-dark';
+                    if (status === 'CIRCUIT_OPEN') return 'bg-danger';
+                    if (status === 'STANDBY') return 'bg-light text-dark border';
+                    return 'bg-secondary';
+                },
+                toggleMasterSwitch: function () {
+                    var self = this;
+                    var next = !self.aiComputeEnabled;
+                    self.togglingMaster = true;
+                    axios.patch('/api/v1/compute/master-switch', null, { params: { enabled: next } })
+                        .then(function (res) {
+                            if (res.data && res.data.success) {
+                                self.aiComputeEnabled = next;
+                                self.showToast('success', next
+                                    ? self.$t('AI Compute Switch enabled (active on demand).', '已開啟 AI 算力總開關（按需供流中）')
+                                    : self.$t('AI Compute Switch turned OFF (standby, determinism first).', '已關閉 AI 算力總開關，回到待機模式（確定性與安全優先）'));
+                                self.loadNodes();
+                            } else {
+                                self.showToast('error', (res.data && res.data.message) || self.$t('Failed to toggle switch', '切換失敗'));
+                            }
+                        })
+                        .finally(function () {
+                            self.togglingMaster = false;
+                        });
+                },
+                loadNodes: function () {
+                    var self = this;
+                    self.loading = true;
+                    axios.get('/api/v1/compute/nodes', { params: self.filters })
+                        .then(function (res) {
+                            var body = res.data;
+                            if (body && body.success && body.data) {
+                                self.aiComputeEnabled = !!body.data.aiComputeEnabled;
+                                self.summary.totalCount = body.data.totalCount || 0;
+                                self.summary.healthyCount = body.data.healthyCount || 0;
+                                self.summary.degradedCount = body.data.degradedCount || 0;
+                                self.summary.circuitOpenCount = body.data.circuitOpenCount || 0;
+                                self.nodes = body.data.nodes || [];
+                            } else {
+                                self.showToast('error', (body && body.message) || self.$t('Failed to load compute nodes', '載入算力節點失敗'));
+                            }
+                        })
+                        .catch(function () {
+                            self.showToast('error', self.$t('Unable to reach compute resource API', '無法連線至算力資源 API'));
+                        })
+                        .finally(function () {
+                            self.loading = false;
+                        });
+                },
+                openCreateDialog: function () {
+                    this.formDialog.isEdit = false;
+                    this.formDialog.form = {
+                        id: null, nodeName: '', nodeType: 'ON_PREM', providerType: 'OLLAMA',
+                        endpointUrl: 'http://127.0.0.1:11434', modelName: '', apiKey: '', enabled: true, remark: ''
+                    };
+                    this.formDialog.visible = true;
+                },
+                openEditDialog: function (node) {
+                    this.formDialog.isEdit = true;
+                    this.formDialog.form = {
+                        id: node.id,
+                        nodeName: node.nodeName,
+                        nodeType: node.nodeType,
+                        providerType: node.providerType,
+                        endpointUrl: node.endpointUrl,
+                        modelName: node.modelName,
+                        apiKey: '',
+                        enabled: node.enabled,
+                        remark: node.remark || ''
+                    };
+                    this.formDialog.visible = true;
+                },
+                closeFormDialog: function () {
+                    this.formDialog.visible = false;
+                },
+                submitForm: function () {
+                    var self = this;
+                    self.saving = true;
+                    var req = self.formDialog.isEdit
+                        ? axios.put('/api/v1/compute/nodes/' + self.formDialog.form.id, self.formDialog.form)
+                        : axios.post('/api/v1/compute/nodes', self.formDialog.form);
+                    req.then(function (res) {
+                        var body = res.data;
+                        if (body && body.success) {
+                            self.formDialog.visible = false;
+                            self.showToast('success', self.formDialog.isEdit
+                                ? self.$t('Compute node updated.', '已更新算力節點設定')
+                                : self.$t('Compute node created.', '已新增算力節點'));
+                            self.loadNodes();
+                        } else {
+                            self.showToast('error', (body && body.message) || self.$t('Save failed', '儲存失敗'));
+                        }
+                    }).catch(function () {
+                        self.showToast('error', self.$t('Error saving compute node', '儲存請求發生錯誤'));
+                    }).finally(function () {
+                        self.saving = false;
+                    });
+                },
+                toggleEnable: function (node) {
+                    var self = this;
+                    var next = !node.enabled;
+                    axios.patch('/api/v1/compute/nodes/' + node.id + '/enabled', null, { params: { enabled: next } })
+                        .then(function (res) {
+                            if (res.data && res.data.success) {
+                                self.showToast('success', next
+                                    ? self.$t('Enabled node ' + node.nodeName, '已啟用節點 ' + node.nodeName)
+                                    : self.$t('Disabled node ' + node.nodeName, '已停用節點 ' + node.nodeName));
+                                self.loadNodes();
+                            }
+                        });
+                },
+                openDeleteDialog: function (node) {
+                    this.deleteDialog.node = node;
+                    this.deleteDialog.visible = true;
+                },
+                confirmDelete: function () {
+                    var self = this;
+                    var target = self.deleteDialog.node;
+                    if (!target) return;
+                    axios.delete('/api/v1/compute/nodes/' + target.id)
+                        .then(function (res) {
+                            self.deleteDialog.visible = false;
+                            if (res.data && res.data.success) {
+                                self.showToast('success', self.$t('Deleted node ' + target.nodeName, '已刪除節點 ' + target.nodeName));
+                                self.loadNodes();
+                            } else {
+                                self.showToast('error', (res.data && res.data.message) || self.$t('Delete failed', '刪除失敗'));
+                            }
+                        });
+                },
+                probeOne: function (node) {
+                    var self = this;
+                    self.probingId = node.id;
+                    axios.post('/api/v1/compute/nodes/' + node.id + '/probe')
+                        .then(function (res) {
+                            if (res.data && res.data.success && res.data.data && res.data.data.length) {
+                                var p = res.data.data[0];
+                                self.showToast(p.reachable ? 'success' : 'error',
+                                    node.nodeName + self.$t(' probe completed: ', ' 探測完成：') + p.status + ' (' + p.latencyMs + 'ms) - ' + p.message);
+                                self.loadNodes();
+                            }
+                        })
+                        .finally(function () {
+                            self.probingId = null;
+                        });
+                },
+                probeAll: function () {
+                    var self = this;
+                    self.probingAll = true;
+                    axios.post('/api/v1/compute/nodes/probe-all')
+                        .then(function (res) {
+                            if (res.data && res.data.success) {
+                                var count = res.data.data ? res.data.data.length : 0;
+                                self.showToast('success', self.$t('Full probe completed (' + count + ' nodes).', '全量健康探測完成，共探測 ' + count + ' 個節點'));
+                                self.loadNodes();
+                            }
+                        })
+                        .finally(function () {
+                            self.probingAll = false;
+                        });
+                }
+            }
+        });
+    </script>
+</div>
+</body>
+
+</html>

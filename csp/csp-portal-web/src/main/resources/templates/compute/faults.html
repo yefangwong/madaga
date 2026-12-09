@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{compute.faults.title}">Faults &amp; Manual Routing · HR@IS</title>
+</head>
+
+<body>
+<div th:fragment="content">
+    <div id="computeFaultsApp" v-cloak>
+        <div class="csp-page-header">
+            <div class="csp-page-title">
+                <h2><i class="fa-solid fa-triangle-exclamation me-2"></i>{{ $t('Faults & Manual Routing', '告警中心與手動路由切換') }}</h2>
+                <span class="csp-badge-count">
+                    {{ $t('Primary Route: ', '目前主力路由：') }}{{ (!data.aiComputeEnabled || !data.primaryNodeId) ? $t('NONE (Standby · Determinism First)', 'NONE（待機・確定性優先）') : data.primaryNodeName }}
+                </span>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="csp-btn"
+                        :class="data.aiComputeEnabled ? 'csp-btn-primary' : 'csp-btn-secondary'"
+                        @click="toggleMasterSwitch" :disabled="togglingMaster">
+                    <i class="fa-solid me-1" :class="data.aiComputeEnabled ? 'fa-toggle-on' : 'fa-toggle-off'"></i>
+                    {{ $t('AI Switch: ', 'AI 總開關：') }}{{ data.aiComputeEnabled ? $t('● ON Active', '● ON 算力已開啟') : $t('○ OFF Standby (Determinism First)', '○ OFF 待機（確定性優先）') }}
+                </button>
+                <button class="csp-btn csp-btn-secondary" @click="loadFaults" :disabled="loading">
+                    <i class="fa-solid fa-rotate me-1" :class="{ 'fa-spin': loading }"></i>{{ $t('Refresh', '重新整理') }}
+                </button>
+            </div>
+        </div>
+
+        <div v-if="toast.message" class="alert py-2 px-3 mb-3 d-flex justify-content-between align-items-center"
+             :class="toast.type === 'error' ? 'alert-danger' : 'alert-success'">
+            <span>{{ toast.message }}</span>
+            <button type="button" class="btn-close btn-sm" @click="toast.message = ''"></button>
+        </div>
+
+        <!-- Community 手動路由切換面板 -->
+        <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fa-solid fa-route me-2 text-primary"></i>{{ $t('Manual Primary / Fallback Routing', '主力 / 備援算力節點手動切換') }}
+                    </h5>
+                    <span class="small text-muted">
+                        {{ $t('Community Edition supports manual switching (auto-failover is extensible via IComputeRoutingPolicy SPI).', 'Community 開源版提供手動路由切換（自動 Failover 須透過 IComputeRoutingPolicy SPI 外掛擴充）') }}
+                    </span>
+                </div>
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">{{ $t('Primary Node', '主力節點 (Primary)') }}</label>
+                        <select class="csp-form-select" v-model="switchForm.primaryNodeId">
+                            <option :value="null">{{ $t('NONE (Standby · On-Demand)', 'NONE（待機・按需啟用）') }}</option>
+                            <option v-for="n in data.availableNodes" :key="n.id" :value="n.id">
+                                {{ n.nodeName }} ({{ n.nodeType }} / {{ n.status }})
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">{{ $t('Fallback Node', '備援節點 (Fallback)') }}</label>
+                        <select class="csp-form-select" v-model="switchForm.fallbackNodeId">
+                            <option :value="null">{{ $t('No fallback node', '不指定備援節點') }}</option>
+                            <option v-for="n in data.availableNodes" :key="n.id" :value="n.id">
+                                {{ n.nodeName }} ({{ n.nodeType }} / {{ n.status }})
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">{{ $t('Reason (logged to audit)', '切換原因（寫入稽核事件）') }}</label>
+                        <div class="d-flex gap-2">
+                            <input type="text" class="csp-form-input" v-model="switchForm.reason"
+                                   :placeholder="$t('e.g. Primary node maintenance', '例如：主節點維護中')">
+                            <button class="csp-btn csp-btn-primary text-nowrap" @click="applyManualSwitch" :disabled="switching">
+                                {{ switching ? $t('Applying...', '切換中...') : $t('Apply Switch', '套用切換') }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 異常告警事件表 (Trouble Tickets) -->
+        <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">{{ $t('Recent Fault & Routing Events (Trouble Tickets)', '最近算力異常與路由切換事件') }}</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>{{ $t('Severity', '嚴重度') }}</th>
+                        <th>{{ $t('Timestamp', '發生時間') }}</th>
+                        <th>{{ $t('Node', '目標節點') }}</th>
+                        <th>{{ $t('Summary', '事件摘要') }}</th>
+                        <th>{{ $t('Status', '狀態') }}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr v-if="data.events.length === 0">
+                        <td colspan="5" class="text-center py-4 text-muted">{{ $t('No fault events recorded.', '目前無異常事件紀錄') }}</td>
+                    </tr>
+                    <tr v-for="ev in data.events" :key="ev.id">
+                        <td>
+                            <span class="badge" :class="severityClass(ev.severity)">{{ ev.severity }}</span>
+                        </td>
+                        <td class="small text-muted">{{ ev.occurredAt }}</td>
+                        <td class="fw-medium">{{ ev.nodeName }}</td>
+                        <td>{{ ev.summary }}</td>
+                        <td>
+                            <span class="badge" :class="eventStatusClass(ev.status)">{{ ev.status }}</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#computeFaultsApp',
+            data: {
+                loading: false,
+                switching: false,
+                togglingMaster: false,
+                toast: { type: 'success', message: '' },
+                data: {
+                    aiComputeEnabled: false,
+                    routingPolicyCode: 'MANUAL',
+                    primaryNodeId: null,
+                    primaryNodeName: 'NONE',
+                    fallbackNodeId: null,
+                    availableNodes: [],
+                    events: []
+                },
+                switchForm: {
+                    primaryNodeId: null,
+                    fallbackNodeId: null,
+                    reason: ''
+                }
+            },
+            mounted: function () {
+                this.loadFaults();
+            },
+            methods: {
+                severityClass: function (sev) {
+                    if (sev === 'HIGH') return 'bg-danger';
+                    if (sev === 'MEDIUM') return 'bg-warning text-dark';
+                    return 'bg-info text-dark';
+                },
+                eventStatusClass: function (st) {
+                    if (st === 'CIRCUIT_OPEN') return 'bg-danger';
+                    if (st === 'WATCHING') return 'bg-warning text-dark';
+                    return 'bg-success';
+                },
+                loadFaults: function () {
+                    var self = this;
+                    self.loading = true;
+                    axios.get('/api/v1/compute/faults')
+                        .then(function (res) {
+                            if (res.data && res.data.success && res.data.data) {
+                                self.data = res.data.data;
+                                self.switchForm.primaryNodeId = self.data.primaryNodeId;
+                                self.switchForm.fallbackNodeId = self.data.fallbackNodeId;
+                            }
+                        })
+                        .finally(function () {
+                            self.loading = false;
+                        });
+                },
+                toggleMasterSwitch: function () {
+                    var self = this;
+                    var next = !self.data.aiComputeEnabled;
+                    self.togglingMaster = true;
+                    axios.patch('/api/v1/compute/master-switch', null, { params: { enabled: next } })
+                        .then(function (res) {
+                            if (res.data && res.data.success && res.data.data) {
+                                self.data = res.data.data;
+                                self.switchForm.primaryNodeId = self.data.primaryNodeId;
+                                self.switchForm.fallbackNodeId = self.data.fallbackNodeId;
+                                self.toast = {
+                                    type: 'success',
+                                    message: next
+                                        ? self.$t('AI Compute Switch enabled (ON).', '已手動開啟 AI 算力總開關 (ON)')
+                                        : self.$t('AI Compute Switch turned OFF; primary route reset to NONE.', '已關閉 AI 算力總開關，主力路由已重設為 NONE')
+                                };
+                            }
+                        })
+                        .finally(function () {
+                            self.togglingMaster = false;
+                        });
+                },
+                applyManualSwitch: function () {
+                    var self = this;
+                    self.switching = true;
+                    axios.post('/api/v1/compute/routing/manual-switch', self.switchForm)
+                        .then(function (res) {
+                            if (res.data && res.data.success && res.data.data) {
+                                self.data = res.data.data;
+                                self.switchForm.reason = '';
+                                self.toast = {
+                                    type: 'success',
+                                    message: self.$t('Routing updated and recorded in audit log.', '已手動更新主力／備援算力路由並寫入事件紀錄')
+                                };
+                            } else {
+                                self.toast = {
+                                    type: 'error',
+                                    message: (res.data && res.data.message) || self.$t('Route switch failed', '路由切換失敗')
+                                };
+                            }
+                        })
+                        .catch(function () {
+                            self.toast = { type: 'error', message: self.$t('Error applying route switch', '路由切換請求發生錯誤') };
+                        })
+                        .finally(function () {
+                            self.switching = false;
+                        });
+                }
+            }
+        });
+    </script>
+</div>
+</body>
+
+</html>

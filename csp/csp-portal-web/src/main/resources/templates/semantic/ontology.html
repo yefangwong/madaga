@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
+
+<head>
+    <title th:text="#{settings.ontology.title}">Domain Semantic Dictionary (Ontology) · HR@IS</title>
+    <style>
+        /* 僅補充 CorneliusUI (style.css) 尚未提供之 Embedding 空間畫布與距離表元件 */
+        .ont-card {
+            background: #fff;
+            border: 1px solid var(--csp-border, #e2e8f0);
+            border-radius: var(--csp-radius-md, 12px);
+            padding: 16px;
+            height: 100%;
+        }
+        .ont-canvas-wrap {
+            position: relative;
+            background: linear-gradient(180deg, #fafcff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            user-select: none;
+            touch-action: none;
+        }
+        .ont-svg {
+            width: 100%;
+            height: 460px;
+            display: block;
+            cursor: default;
+        }
+        .ont-node {
+            cursor: grab;
+        }
+        .ont-node.dragging {
+            cursor: grabbing;
+        }
+        .ont-node text {
+            font-size: 12px;
+            font-weight: 600;
+            fill: #1e293b;
+            pointer-events: none;
+        }
+        .ont-edge-label {
+            font-size: 10px;
+            font-weight: 700;
+            fill: #0f172a;
+            pointer-events: none;
+        }
+        .ont-legend {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.78rem;
+            color: #475569;
+            margin-top: 10px;
+        }
+        .ont-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        .ont-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.78rem;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+        }
+        .ont-neighbor-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid #f1f5f9;
+            margin-bottom: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .ont-neighbor-row:hover {
+            background: #f8fafc;
+        }
+        .ont-bar-bg {
+            width: 84px;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .ont-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.15s ease;
+        }
+        .ont-toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 2000;
+            background: #1e293b;
+            color: #fff;
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .ont-toast code {
+            color: #6ee7b7;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+        }
+    </style>
+    <script>
+        $(function () {
+            new Vue({
+                el: "#ontology-embedding-app",
+                data: {
+                    canvasWidth: 720,
+                    canvasHeight: 460,
+                    padding: 46,
+                    clusters: [
+                        { id: "hr", name: "人事與員工", color: "#198754", fill: "rgba(25, 135, 84, 0.08)" },
+                        { id: "org", name: "組織與部門", color: "#0d6efd", fill: "rgba(13, 110, 253, 0.08)" },
+                        { id: "fin", name: "薪酬與財務", color: "#e26d38", fill: "rgba(226, 109, 56, 0.09)" }
+                    ],
+                    tokens: [
+                        // 人事與員工 (hr)
+                        { id: 1, text: "員工", clusterId: "hr", mdlCode: "E01", isAnchor: true, x: -0.58, y: 0.42, origX: -0.58, origY: 0.42, note: "核心實體錨點：員工主檔" },
+                        { id: 2, text: "同仁", clusterId: "hr", mdlCode: "E01", isAnchor: false, x: -0.44, y: 0.54, origX: -0.44, origY: 0.54, note: "企業內部常用同義詞" },
+                        { id: 3, text: "夥伴", clusterId: "hr", mdlCode: "E01", isAnchor: false, x: -0.25, y: 0.28, origX: -0.25, origY: 0.28, note: "較遠的口語同義詞，可手動拉近至員工" },
+                        { id: 4, text: "員工姓名", clusterId: "hr", mdlCode: "E01.F03", isAnchor: false, x: -0.72, y: 0.26, origX: -0.72, origY: 0.26, note: "屬性語意：姓名" },
+                        { id: 5, text: "年齡", clusterId: "hr", mdlCode: "E01.F05", isAnchor: false, x: -0.66, y: 0.62, origX: -0.66, origY: 0.62, note: "屬性語意：歲數/年紀" },
+                        // 組織與部門 (org)
+                        { id: 6, text: "部門", clusterId: "org", mdlCode: "E02", isAnchor: true, x: 0.48, y: 0.46, origX: 0.48, origY: 0.46, note: "核心實體錨點：部門組織表" },
+                        { id: 7, text: "單位", clusterId: "org", mdlCode: "E02", isAnchor: false, x: 0.36, y: 0.58, origX: 0.36, origY: 0.58, note: "部門同義詞" },
+                        { id: 8, text: "處室", clusterId: "org", mdlCode: "E02", isAnchor: false, x: 0.64, y: 0.34, origX: 0.64, origY: 0.34, note: "公部門/大型企業常用詞" },
+                        { id: 9, text: "部門名稱", clusterId: "org", mdlCode: "E02.F03", isAnchor: false, x: 0.56, y: 0.64, origX: 0.56, origY: 0.64, note: "屬性語意：部門名稱" },
+                        // 薪酬與財務 (fin)
+                        { id: 10, text: "薪資", clusterId: "fin", mdlCode: "E03", isAnchor: true, x: 0.06, y: -0.52, origX: 0.06, origY: -0.52, note: "核心實體錨點：薪資發放明細" },
+                        { id: 11, text: "底薪", clusterId: "fin", mdlCode: "E03.F03", isAnchor: false, x: -0.08, y: -0.64, origX: -0.08, origY: -0.64, note: "屬性語意：底薪金額" },
+                        { id: 12, text: "本俸", clusterId: "fin", mdlCode: "E03.F03", isAnchor: false, x: 0.24, y: -0.34, origX: 0.24, origY: -0.34, note: "傳統薪資術語，可拉近至底薪" },
+                        { id: 13, text: "津貼", clusterId: "fin", mdlCode: "E03.F04", isAnchor: false, x: 0.28, y: -0.66, origX: 0.28, origY: -0.66, note: "補助/加給相關術語" }
+                    ],
+                    selectedTokenId: 3,
+                    draggingTokenId: null,
+                    filter: {
+                        keyword: "",
+                        clusterId: ""
+                    },
+                    showClusterHulls: true,
+                    showDistanceLines: true,
+                    // Dialog 狀態
+                    dialogVisible: false,
+                    dialogType: "add", // add | edit | delete
+                    dialogTitle: "",
+                    tokenForm: {
+                        id: null,
+                        text: "",
+                        clusterId: "hr",
+                        mdlCode: "E01",
+                        isAnchor: false,
+                        note: ""
+                    },
+                    toast: { visible: false, message: "", endpoint: "" },
+                    toastTimer: null
+                },
+                computed: {
+                    visibleTokens: function () {
+                        var kw = (this.filter.keyword || "").trim().toLowerCase();
+                        var cid = this.filter.clusterId;
+                        return this.tokens.filter(function (t) {
+                            var matchKw = !kw
+                                || t.text.toLowerCase().indexOf(kw) !== -1
+                                || (t.mdlCode && t.mdlCode.toLowerCase().indexOf(kw) !== -1)
+                                || (t.note && t.note.toLowerCase().indexOf(kw) !== -1);
+                            var matchCluster = !cid || t.clusterId === cid;
+                            return matchKw && matchCluster;
+                        });
+                    },
+                    selectedToken: function () {
+                        for (var i = 0; i < this.tokens.length; i++) {
+                            if (this.tokens[i].id === this.selectedTokenId) {
+                                return this.tokens[i];
+                            }
+                        }
+                        return this.tokens[0] || null;
+                    },
+                    modifiedCount: function () {
+                        return this.tokens.filter(function (t) {
+                            return Math.abs(t.x - t.origX) > 0.005 || Math.abs(t.y - t.origY) > 0.005;
+                        }).length;
+                    },
+                    clusterHulls: function () {
+                        var self = this;
+                        return this.clusters.map(function (c) {
+                            var members = self.visibleTokens.filter(function (t) { return t.clusterId === c.id; });
+                            if (members.length === 0) return null;
+                            var sumX = 0;
+                            var sumY = 0;
+                            members.forEach(function (m) {
+                                sumX += self.toPxX(m.x);
+                                sumY += self.toPxY(m.y);
+                            });
+                            var cx = sumX / members.length;
+                            var cy = sumY / members.length;
+                            var maxR = 48;
+                            members.forEach(function (m) {
+                                var dx = self.toPxX(m.x) - cx;
+                                var dy = self.toPxY(m.y) - cy;
+                                var d = Math.sqrt(dx * dx + dy * dy) + 34;
+                                if (d > maxR) maxR = d;
+                            });
+                            return { id: c.id, name: c.name, color: c.color, fill: c.fill, cx: cx, cy: cy, r: maxR };
+                        }).filter(Boolean);
+                    },
+                    nearestNeighbors: function () {
+                        if (!this.selectedToken) return [];
+                        var base = this.selectedToken;
+                        var self = this;
+                        return this.visibleTokens
+                            .filter(function (t) { return t.id !== base.id; })
+                            .map(function (t) {
+                                var dx = t.x - base.x;
+                                var dy = t.y - base.y;
+                                var dist = Math.sqrt(dx * dx + dy * dy);
+                                // 將 2D 歐氏距離平滑映射為直覺的語意相似度 (0.00 ~ 1.00)
+                                var similarity = Math.max(0, Math.min(1, 1 - dist / 1.8));
+                                return {
+                                    token: t,
+                                    distance: dist,
+                                    similarity: similarity,
+                                    midX: (self.toPxX(base.x) + self.toPxX(t.x)) / 2,
+                                    midY: (self.toPxY(base.y) + self.toPxY(t.y)) / 2
+                                };
+                            })
+                            .sort(function (a, b) { return a.distance - b.distance; })
+                            .slice(0, 5);
+                    }
+                },
+                methods: {
+                    toPxX: function (x) {
+                        var usable = this.canvasWidth - this.padding * 2;
+                        return this.padding + ((x + 1) / 2) * usable;
+                    },
+                    toPxY: function (y) {
+                        var usable = this.canvasHeight - this.padding * 2;
+                        return this.padding + ((1 - y) / 2) * usable;
+                    },
+                    fromPxX: function (px) {
+                        var usable = this.canvasWidth - this.padding * 2;
+                        var val = ((px - this.padding) / usable) * 2 - 1;
+                        return Math.max(-0.98, Math.min(0.98, Number(val.toFixed(3))));
+                    },
+                    fromPxY: function (py) {
+                        var usable = this.canvasHeight - this.padding * 2;
+                        var val = 1 - ((py - this.padding) / usable) * 2;
+                        return Math.max(-0.98, Math.min(0.98, Number(val.toFixed(3))));
+                    },
+                    clusterColor: function (clusterId) {
+                        for (var i = 0; i < this.clusters.length; i++) {
+                            if (this.clusters[i].id === clusterId) return this.clusters[i].color;
+                        }
+                        return "#64748b";
+                    },
+                    clusterName: function (clusterId) {
+                        for (var i = 0; i < this.clusters.length; i++) {
+                            if (this.clusters[i].id === clusterId) return this.clusters[i].name;
+                        }
+                        return "未分類";
+                    },
+                    isModified: function (t) {
+                        return Math.abs(t.x - t.origX) > 0.005 || Math.abs(t.y - t.origY) > 0.005;
+                    },
+                    similarityColor: function (sim) {
+                        if (sim >= 0.85) return "#198754";
+                        if (sim >= 0.65) return "#e26d38";
+                        return "#94a3b8";
+                    },
+                    showToast: function (message, endpoint) {
+                        var self = this;
+                        this.toast = { visible: true, message: message, endpoint: endpoint };
+                        if (this.toastTimer) clearTimeout(this.toastTimer);
+                        this.toastTimer = setTimeout(function () {
+                            self.toast.visible = false;
+                        }, 3200);
+                    },
+                    startDrag: function (token, event) {
+                        this.selectedTokenId = token.id;
+                        this.draggingTokenId = token.id;
+                        if (event.target && event.target.setPointerCapture) {
+                            event.target.setPointerCapture(event.pointerId);
+                        }
+                    },
+                    onPointerMove: function (event) {
+                        if (this.draggingTokenId === null) return;
+                        var svg = this.$refs.embeddingSvg;
+                        if (!svg) return;
+                        var rect = svg.getBoundingClientRect();
+                        var px = ((event.clientX - rect.left) / rect.width) * this.canvasWidth;
+                        var py = ((event.clientY - rect.top) / rect.height) * this.canvasHeight;
+                        var target = this.selectedToken;
+                        if (target && target.id === this.draggingTokenId) {
+                            target.x = this.fromPxX(px);
+                            target.y = this.fromPxY(py);
+                        }
+                    },
+                    endDrag: function () {
+                        if (this.draggingTokenId !== null && this.selectedToken) {
+                            this.showToast(
+                                "已手動調整「" + this.selectedToken.text + "」向量座標 (" + this.selectedToken.x.toFixed(2) + ", " + this.selectedToken.y.toFixed(2) + ")",
+                                "Local Draft"
+                            );
+                        }
+                        this.draggingTokenId = null;
+                    },
+                    pullToClusterAnchor: function () {
+                        if (!this.selectedToken) return;
+                        var t = this.selectedToken;
+                        var anchor = null;
+                        for (var i = 0; i < this.tokens.length; i++) {
+                            if (this.tokens[i].clusterId === t.clusterId && this.tokens[i].isAnchor) {
+                                anchor = this.tokens[i];
+                                break;
+                            }
+                        }
+                        if (!anchor || anchor.id === t.id) return;
+                        // 往概念錨點拉近 65%，模擬語意對齊微調
+                        t.x = Number((t.x + (anchor.x - t.x) * 0.65).toFixed(3));
+                        t.y = Number((t.y + (anchor.y - t.y) * 0.65).toFixed(3));
+                        this.showToast("已將「" + t.text + "」語意對齊拉近至「" + anchor.text + "」", "Semantic Alignment");
+                    },
+                    resetSelectedVector: function () {
+                        if (!this.selectedToken) return;
+                        this.selectedToken.x = this.selectedToken.origX;
+                        this.selectedToken.y = this.selectedToken.origY;
+                        this.showToast("已還原「" + this.selectedToken.text + "」為初始 Embedding 向量", "Reset Local Vector");
+                    },
+                    saveAllAdjustments: function () {
+                        var count = this.modifiedCount;
+                        this.tokens.forEach(function (t) {
+                            t.origX = t.x;
+                            t.origY = t.y;
+                        });
+                        this.showToast(
+                            "已寫入 " + count + " 筆 Token 語意微調至地端 Ontology 向量庫",
+                            "PUT /api/v1/semantic/ontology/embeddings"
+                        );
+                    },
+                    openAddDialog: function () {
+                        this.dialogType = "add";
+                        this.dialogTitle = "新增企業知識詞彙 (Token)";
+                        this.tokenForm = {
+                            id: null,
+                            text: "",
+                            clusterId: this.filter.clusterId || "hr",
+                            mdlCode: "E01",
+                            isAnchor: false,
+                            note: ""
+                        };
+                        this.dialogVisible = true;
+                    },
+                    openEditDialog: function () {
+                        if (!this.selectedToken) return;
+                        this.dialogType = "edit";
+                        this.dialogTitle = "編輯詞彙語意";
+                        this.tokenForm = {
+                            id: this.selectedToken.id,
+                            text: this.selectedToken.text,
+                            clusterId: this.selectedToken.clusterId,
+                            mdlCode: this.selectedToken.mdlCode,
+                            isAnchor: this.selectedToken.isAnchor,
+                            note: this.selectedToken.note
+                        };
+                        this.dialogVisible = true;
+                    },
+                    openDeleteDialog: function () {
+                        if (!this.selectedToken) return;
+                        this.dialogType = "delete";
+                        this.dialogTitle = "確認移除詞彙 Token";
+                        this.dialogVisible = true;
+                    },
+                    closeDialog: function () {
+                        this.dialogVisible = false;
+                    },
+                    submitTokenForm: function () {
+                        if (!this.tokenForm.text || !this.tokenForm.text.trim()) {
+                            alert("請填寫詞彙名稱 (Token)");
+                            return;
+                        }
+                        if (this.dialogType === "add") {
+                            var maxId = this.tokens.reduce(function (m, t) { return Math.max(m, t.id); }, 0);
+                            var anchor = this.tokens.filter(function (t) {
+                                return t.clusterId === this.tokenForm.clusterId && t.isAnchor;
+                            }.bind(this))[0];
+                            var baseX = anchor ? anchor.x : 0;
+                            var baseY = anchor ? anchor.y : 0;
+                            var nx = Math.max(-0.9, Math.min(0.9, Number((baseX + (Math.random() * 0.24 - 0.12)).toFixed(3))));
+                            var ny = Math.max(-0.9, Math.min(0.9, Number((baseY + (Math.random() * 0.24 - 0.12)).toFixed(3))));
+                            var created = {
+                                id: maxId + 1,
+                                text: this.tokenForm.text.trim(),
+                                clusterId: this.tokenForm.clusterId,
+                                mdlCode: this.tokenForm.mdlCode.trim() || "E01",
+                                isAnchor: !!this.tokenForm.isAnchor,
+                                x: nx,
+                                y: ny,
+                                origX: nx,
+                                origY: ny,
+                                note: this.tokenForm.note
+                            };
+                            this.tokens.push(created);
+                            this.selectedTokenId = created.id;
+                            this.closeDialog();
+                            this.showToast("已萃取詞彙「" + created.text + "」至 Embedding 空間", "POST /api/v1/semantic/ontology/tokens");
+                        } else if (this.selectedToken) {
+                            this.selectedToken.text = this.tokenForm.text.trim();
+                            this.selectedToken.clusterId = this.tokenForm.clusterId;
+                            this.selectedToken.mdlCode = this.tokenForm.mdlCode.trim();
+                            this.selectedToken.isAnchor = !!this.tokenForm.isAnchor;
+                            this.selectedToken.note = this.tokenForm.note;
+                            this.closeDialog();
+                            this.showToast("已更新詞彙「" + this.selectedToken.text + "」", "PUT /api/v1/semantic/ontology/tokens/" + this.selectedToken.id);
+                        }
+                    },
+                    confirmDeleteToken: function () {
+                        if (!this.selectedToken) return;
+                        var id = this.selectedToken.id;
+                        var text = this.selectedToken.text;
+                        this.tokens = this.tokens.filter(function (t) { return t.id !== id; });
+                        this.selectedTokenId = this.tokens.length > 0 ? this.tokens[0].id : null;
+                        this.closeDialog();
+                        this.showToast("已移除詞彙「" + text + "」", "DELETE /api/v1/semantic/ontology/tokens/" + id);
+                    }
+                }
+            });
+        });
+    </script>
+</head>
+
+<body>
+<div id="ontology-embedding-app" v-cloak>
+    <!-- 設定頂部切換頁籤（做法 B：資料源與欄位定義 / 領域語意辭典 Ontology） -->
+    <ul class="nav nav-tabs mt-3 mb-4">
+        <li class="nav-item">
+            <a class="nav-link text-secondary" href="/manage/semantic/workbench">
+                <i class="fa-solid fa-database me-1"></i><span th:text="#{settings.tab.schema}">Data Source &amp; Field Definitions</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active fw-semibold" aria-current="page" href="/manage/semantic/ontology">
+                <i class="fa-solid fa-diagram-project me-1"></i><span th:text="#{settings.tab.ontology}">Domain Semantic Dictionary (Ontology)</span>
+            </a>
+        </li>
+    </ul>
+
+    <!-- 1. 頁面標題列（複用 CorneliusUI .csp-page-header） -->
+    <div class="csp-page-header">
+        <div>
+            <h1 class="csp-page-title">
+                <i class="fa fa-share-alt csp-text-primary" aria-hidden="true"></i>
+                {{ $t('Domain Semantic Dictionary (Ontology)', '領域語意辭典 (Ontology)') }}
+                <span class="csp-badge-count">{{ $t(visibleTokens.length + ' Tokens', visibleTokens.length + ' 個 Token') }}</span>
+            </h1>
+            <p class="text-muted small mb-0 mt-1">
+                {{ $t('2D Ontology & Word Embedding Space: drag tokens to inspect cosine distance and calibrate enterprise synonym alignment.', 'Ontology & Word Embedding 2D 語意空間：直接拖曳 Token 觀察餘弦距離並手動微調企業同義詞對齊') }}
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="csp-btn csp-btn-secondary" @click="saveAllAdjustments" :disabled="modifiedCount === 0">
+                <i class="fa fa-save"></i> {{ $t('Save Calibration', '儲存微調') }} ({{ modifiedCount }})
+            </button>
+            <button type="button" class="csp-fab-add" @click="openAddDialog">
+                <i class="fa fa-plus" aria-hidden="true"></i>
+                <span>{{ $t('Add Term', '新增詞彙') }}</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. 搜尋與篩選膠囊面板（複用 CorneliusUI .csp-search-panel / .csp-form-input / .csp-form-select） -->
+    <div class="csp-search-panel">
+        <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-5">
+                <div class="csp-input-group">
+                    <i class="fa fa-search csp-input-icon"></i>
+                    <input type="text" class="csp-form-input" :placeholder="$t('Search token term or Logical MDL code (e.g. E01)...', '搜尋 Token 詞彙、Logical MDL 代碼 (如 E01)...')" v-model="filter.keyword" />
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <select class="csp-form-select" v-model="filter.clusterId">
+                    <option value="">{{ $t('All Ontology Domains', '所有 Ontology 領域') }}</option>
+                    <option v-for="c in clusters" :key="c.id" :value="c.id">{{ c.name }}</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4 d-flex align-items-center justify-content-md-end gap-3">
+                <label class="small text-secondary mb-0 d-flex align-items-center gap-1" style="cursor: pointer;">
+                    <input type="checkbox" v-model="showClusterHulls" /> {{ $t('Domain Hulls', '領域邊界') }}
+                </label>
+                <label class="small text-secondary mb-0 d-flex align-items-center gap-1" style="cursor: pointer;">
+                    <input type="checkbox" v-model="showDistanceLines" /> {{ $t('Distance Lines', '距離連線') }}
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 主工作區：左 2D Embedding 畫布 / 右 Token 距離與手動微調面板 -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-8">
+            <div class="ont-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold text-dark">
+                        <i class="fa fa-crosshairs csp-text-primary me-1"></i> {{ $t('2D Word Embedding Space (Drag Nodes)', '2D Word Embedding 語意空間（可拖曳節點）') }}
+                    </span>
+                    <span class="small text-muted">{{ $t('Tip: click a node to inspect distances; drag to calibrate vector position.', '提示：點選節點查看距離，按住拖曳即可調整向量位置') }}</span>
+                </div>
+
+                <div class="ont-canvas-wrap">
+                    <svg ref="embeddingSvg"
+                         class="ont-svg"
+                         :viewBox="'0 0 ' + canvasWidth + ' ' + canvasHeight"
+                         @pointermove="onPointerMove"
+                         @pointerup="endDrag"
+                         @pointerleave="endDrag">
+                        <!-- 座標軸與淡格線 -->
+                        <line :x1="padding" :y1="canvasHeight / 2" :x2="canvasWidth - padding" :y2="canvasHeight / 2" stroke="#e2e8f0" stroke-dasharray="4 4" />
+                        <line :x1="canvasWidth / 2" :y1="padding" :x2="canvasWidth / 2" :y2="canvasHeight - padding" stroke="#e2e8f0" stroke-dasharray="4 4" />
+                        <text :x="canvasWidth - padding" :y="canvasHeight / 2 - 6" text-anchor="end" font-size="10" fill="#94a3b8">Dim 1 (+)</text>
+                        <text :x="canvasWidth / 2 + 6" :y="padding + 10" font-size="10" fill="#94a3b8">Dim 2 (+)</text>
+
+                        <!-- Ontology 領域語意邊界圈 -->
+                        <g v-if="showClusterHulls">
+                            <g v-for="h in clusterHulls" :key="'hull-' + h.id">
+                                <circle :cx="h.cx" :cy="h.cy" :r="h.r" :fill="h.fill" :stroke="h.color" stroke-opacity="0.35" stroke-dasharray="6 4" />
+                                <text :x="h.cx" :y="h.cy - h.r - 6" text-anchor="middle" font-size="11" font-weight="600" :fill="h.color">{{ h.name }}</text>
+                            </g>
+                        </g>
+
+                        <!-- 選中 Token 到 Top-5 最近鄰的距離連線 -->
+                        <g v-if="showDistanceLines && selectedToken">
+                            <g v-for="nb in nearestNeighbors" :key="'edge-' + nb.token.id">
+                                <line :x1="toPxX(selectedToken.x)" :y1="toPxY(selectedToken.y)"
+                                      :x2="toPxX(nb.token.x)" :y2="toPxY(nb.token.y)"
+                                      :stroke="similarityColor(nb.similarity)"
+                                      stroke-width="1.6"
+                                      stroke-dasharray="4 3"
+                                      stroke-opacity="0.8" />
+                                <rect :x="nb.midX - 16" :y="nb.midY - 9" width="32" height="16" rx="4" fill="#ffffff" :stroke="similarityColor(nb.similarity)" stroke-width="1" />
+                                <text :x="nb.midX" :y="nb.midY + 3" text-anchor="middle" class="ont-edge-label">{{ nb.similarity.toFixed(2) }}</text>
+                            </g>
+                        </g>
+
+                        <!-- Token 節點 -->
+                        <g v-for="t in visibleTokens" :key="'tok-' + t.id"
+                           class="ont-node"
+                           :class="{ dragging: draggingTokenId === t.id }"
+                           @pointerdown="startDrag(t, $event)">
+                            <!-- 原始位置殘影（若有手動微調） -->
+                            <line v-if="isModified(t)"
+                                  :x1="toPxX(t.origX)" :y1="toPxY(t.origY)"
+                                  :x2="toPxX(t.x)" :y2="toPxY(t.y)"
+                                  stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2" />
+                            <circle v-if="isModified(t)"
+                                    :cx="toPxX(t.origX)" :cy="toPxY(t.origY)"
+                                    r="4" fill="none" stroke="#94a3b8" stroke-dasharray="2 2" />
+
+                            <!-- 選中光暈 -->
+                            <circle v-if="selectedToken && selectedToken.id === t.id"
+                                    :cx="toPxX(t.x)" :cy="toPxY(t.y)"
+                                    r="18" :fill="clusterColor(t.clusterId)" fill-opacity="0.16" />
+
+                            <!-- 節點本體（核心錨點較大且帶雙環） -->
+                            <circle :cx="toPxX(t.x)" :cy="toPxY(t.y)"
+                                    :r="t.isAnchor ? 11 : 8"
+                                    :fill="clusterColor(t.clusterId)"
+                                    :stroke="isModified(t) ? '#f59e0b' : '#ffffff'"
+                                    :stroke-width="isModified(t) ? 3 : 2" />
+                            <text :x="toPxX(t.x) + (t.isAnchor ? 15 : 12)" :y="toPxY(t.y) + 4">
+                                {{ t.text }}
+                            </text>
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="ont-legend">
+                    <span v-for="c in clusters" :key="'leg-' + c.id">
+                        <span class="ont-dot" :style="{ background: c.color }"></span>{{ c.name }}
+                    </span>
+                    <span><i class="fa fa-circle-o text-warning me-1"></i>{{ $t('Amber ring = calibrated (unsaved)', '黃色外框 = 已手動微調（未儲存）') }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側：選中 Token 詳情、微調拉桿與 Top-5 距離表 -->
+        <div class="col-12 col-lg-4">
+            <div class="ont-card" v-if="selectedToken">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <h5 class="mb-0 fw-bold text-dark">{{ selectedToken.text }}</h5>
+                            <span class="ont-code">{{ selectedToken.mdlCode }}</span>
+                        </div>
+                        <div class="small text-muted mt-1">{{ clusterName(selectedToken.clusterId) }} · {{ selectedToken.note || $t('No note', '無備註') }}</div>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="csp-btn-icon" :title="$t('Edit term', '編輯詞彙')" @click="openEditDialog">
+                            <i class="fa fa-pencil"></i>
+                        </button>
+                        <button type="button" class="csp-btn-icon danger" :title="$t('Delete term', '刪除詞彙')" @click="openDeleteDialog">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 手動微調座標拉桿 -->
+                <div class="p-3 bg-light rounded border my-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-bold text-dark">{{ $t('Manual Embedding Calibration', '手動微調 Embedding 座標') }}</span>
+                        <span class="ont-code">({{ selectedToken.x.toFixed(2) }}, {{ selectedToken.y.toFixed(2) }})</span>
+                    </div>
+                    <div class="mb-2">
+                        <label class="small text-muted d-flex justify-content-between">
+                            <span>Dim 1 (X)</span>
+                            <span>Δ {{ (selectedToken.x - selectedToken.origX).toFixed(2) }}</span>
+                        </label>
+                        <input type="range" class="form-range" min="-0.98" max="0.98" step="0.01" v-model.number="selectedToken.x" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="small text-muted d-flex justify-content-between">
+                            <span>Dim 2 (Y)</span>
+                            <span>Δ {{ (selectedToken.y - selectedToken.origY).toFixed(2) }}</span>
+                        </label>
+                        <input type="range" class="form-range" min="-0.98" max="0.98" step="0.01" v-model.number="selectedToken.y" />
+                    </div>
+                    <div class="d-flex gap-2 mt-2">
+                        <button type="button" class="csp-btn csp-btn-primary btn-sm flex-grow-1" style="padding: 6px 10px; font-size: 0.8rem;" @click="pullToClusterAnchor" :disabled="selectedToken.isAnchor">
+                            <i class="fa fa-magnet"></i> {{ $t('Pull to Concept Anchor', '拉近至概念錨點') }}
+                        </button>
+                        <button type="button" class="csp-btn csp-btn-secondary btn-sm" style="padding: 6px 10px; font-size: 0.8rem;" @click="resetSelectedVector" :disabled="!isModified(selectedToken)">
+                            <i class="fa fa-undo"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Top-5 最近鄰 Token 距離表 -->
+                <div>
+                    <div class="small fw-bold text-dark mb-2">
+                        <i class="fa fa-arrows-h csp-text-primary me-1"></i> {{ $t('Top-5 Nearest Tokens (Cosine Similarity)', 'Top-5 最近鄰 Token（餘弦相似度）') }}
+                    </div>
+                    <div v-for="nb in nearestNeighbors" :key="'nb-' + nb.token.id"
+                         class="ont-neighbor-row"
+                         @click="selectedTokenId = nb.token.id">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="ont-dot" :style="{ background: clusterColor(nb.token.clusterId) }"></span>
+                            <div>
+                                <div class="fw-bold small text-dark">{{ nb.token.text }}</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">{{ nb.token.mdlCode }} · dist {{ nb.distance.toFixed(2) }}</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="ont-bar-bg">
+                                <div class="ont-bar-fill" :style="{ width: (nb.similarity * 100) + '%', background: similarityColor(nb.similarity) }"></div>
+                            </div>
+                            <span class="fw-bold small" :style="{ color: similarityColor(nb.similarity) }">{{ nb.similarity.toFixed(2) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Dialog（遵循 CorneliusUI 遮罩互動鐵律：表單禁誤關、刪除確認可點背景關閉） -->
+    <div class="csp-dialog-overlay" :class="{ active: dialogVisible }" @click.self="if (dialogType === 'delete') closeDialog()">
+        <!-- 新增 / 編輯 Token -->
+        <div v-if="dialogType === 'add' || dialogType === 'edit'" class="csp-dialog-modal">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title">
+                    <i class="fa csp-text-primary" :class="dialogType === 'add' ? 'fa-plus-circle' : 'fa-pencil'"></i>
+                    {{ dialogType === 'add' ? $t('Add Semantic Term', '新增詞彙') : $t('Edit Semantic Term', '編輯詞彙') }}
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body">
+                <div class="mb-3">
+                    <label class="form-label text-secondary fw-bold small">{{ $t('Term (Token)', '詞彙名稱 (Token)') }}</label>
+                    <div class="csp-input-group">
+                        <i class="fa fa-tag csp-input-icon"></i>
+                        <input type="text" class="csp-form-input" :placeholder="$t('e.g. Active Employee, Annual Bonus...', '例如：在職員工、年終獎金...')" v-model="tokenForm.text" />
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Ontology Cluster', 'Ontology 領域叢集') }}</label>
+                        <select class="csp-form-select" v-model="tokenForm.clusterId">
+                            <option v-for="c in clusters" :key="c.id" :value="c.id">{{ c.name }}</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label text-secondary fw-bold small">{{ $t('Bound Logical MDL Code', '綁定 Logical MDL 代碼') }}</label>
+                        <div class="csp-input-group">
+                            <i class="fa fa-code csp-input-icon"></i>
+                            <input type="text" class="csp-form-input" :placeholder="$t('e.g. E01 / E01.F03', '例如：E01 / E01.F03')" v-model="tokenForm.mdlCode" />
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-secondary fw-bold small">{{ $t('Semantic Description', '語意說明') }}</label>
+                    <div class="csp-input-group">
+                        <i class="fa fa-sticky-note-o csp-input-icon"></i>
+                        <input type="text" class="csp-form-input" :placeholder="$t('Describe business context...', '描述企業內部使用情境...')" v-model="tokenForm.note" />
+                    </div>
+                </div>
+                <label class="small text-secondary d-flex align-items-center gap-2" style="cursor: pointer;">
+                    <input type="checkbox" v-model="tokenForm.isAnchor" /> {{ $t('Set as domain concept anchor (Anchor)', '設為該領域之核心概念錨點 (Anchor)') }}
+                </label>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
+                <button type="button" class="csp-btn csp-btn-primary" @click="submitTokenForm">
+                    <i class="fa fa-check"></i> {{ $t('Save', '確認儲存') }}
+                </button>
+            </div>
+        </div>
+
+        <!-- 刪除確認 -->
+        <div v-if="dialogType === 'delete'" class="csp-dialog-modal">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title text-danger">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    {{ $t('Confirm Delete Term', '確認刪除詞彙') }}
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="closeDialog" :aria-label="$t('Close', '關閉')">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body" v-if="selectedToken">
+                <p class="text-secondary mb-2">{{ $t('Are you sure you want to remove this term from the Ontology Embedding space?', '確定要從 Ontology Embedding 空間移除此詞彙嗎？') }}</p>
+                <div class="p-3 bg-light rounded border">
+                    <div class="fw-bold text-dark">{{ selectedToken.text }}</div>
+                    <div class="text-muted small">{{ $t('MDL Code: ', 'MDL 代碼：') }}{{ selectedToken.mdlCode }}</div>
+                </div>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="closeDialog">{{ $t('Cancel', '取消') }}</button>
+                <button type="button" class="csp-btn csp-btn-danger" @click="confirmDeleteToken">
+                    <i class="fa fa-trash"></i> {{ $t('Delete', '確認刪除') }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. 模擬 RESTful 操作 Toast -->
+    <div v-if="toast.visible" class="ont-toast">
+        <i class="fa fa-check-circle text-success"></i>
+        <span>{{ toast.message }}</span>
+        <code>{{ toast.endpoint }}</code>
+    </div>
+</div>
+</body>
+</html>
+

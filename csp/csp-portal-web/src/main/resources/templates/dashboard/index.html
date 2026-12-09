@@ -14,25 +14,25 @@
   ~ limitations under the License.
   -->
 <!doctype html>
-<html lang="en">
+<html lang="en" xmlns:th="https://www.thymeleaf.org">
 <head>
-    <title>展示用後台首頁</title>
+    <title th:text="#{dashboard.title}">Dashboard · HR@IS</title>
 </head>
 <body>
     <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-        <h1 class="h2" style="color: var(--cui-text-title); font-weight: 700;">Dashboard</h1>
+        <h1 class="h2" style="color: var(--cui-text-title); font-weight: 700;" th:text="#{dashboard.heading}">Dashboard</h1>
         <div class="cui-toolbar mb-2 mb-md-0">
             <div class="cui-btn-group">
-                <button type="button" class="cui-btn cui-btn-secondary cui-btn-sm" id="btnShare" onclick="CorneliusUI.share({title:'Dashboard', text:'HongFang Portal Dashboard'})">
-                    <i class="fa-solid fa-share-nodes"></i> Share
+                <button type="button" class="cui-btn cui-btn-secondary cui-btn-sm" id="btnShare" onclick="CorneliusUI.share({title:'Dashboard', text:'HR@IS Dashboard'})">
+                    <i class="fa-solid fa-share-nodes"></i> <span th:text="#{dashboard.share}">Share</span>
                 </button>
                 <button type="button" class="cui-btn cui-btn-secondary cui-btn-sm" id="btnExport" onclick="CorneliusUI.exportTableToCSV('.cui-table', 'dashboard-data.csv')">
-                    <i class="fa-solid fa-file-export"></i> Export
+                    <i class="fa-solid fa-file-export"></i> <span th:text="#{dashboard.export}">Export</span>
                 </button>
             </div>
             <button type="button" class="cui-btn cui-btn-outline cui-btn-sm cui-dropdown-toggle">
                 <span data-feather="calendar"></span>
-                This week
+                <span th:text="#{dashboard.thisWeek}">This week</span>
             </button>
         </div>
     </div>
@@ -41,7 +41,7 @@
         <canvas class="w-100" id="myChart" width="900" height="380"></canvas>
     </div>
 
-    <h2 style="color: var(--cui-text-title); font-weight: 700; margin-bottom: 1rem;">Section title</h2>
+    <h2 style="color: var(--cui-text-title); font-weight: 700; margin-bottom: 1rem;" th:text="#{dashboard.sectionTitle}">Recent Activity</h2>
     <div class="cui-table-container">
         <table class="cui-table">
             <thead>
