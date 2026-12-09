@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
+
+<head>
+    <title>智慧報表產生器 · Cornelius BI</title>
+    <style>
+        /* 僅補充 CorneliusUI (style.css) 尚未提供之穿梭框與報表精靈元件 */
+        .rpt-ai-bar {
+            background: linear-gradient(135deg, rgba(25, 135, 84, 0.08) 0%, rgba(226, 109, 56, 0.06) 100%);
+            border: 1px solid rgba(25, 135, 84, 0.28);
+            border-radius: var(--csp-radius-md, 12px);
+            padding: 16px 18px;
+            margin-bottom: 1.25rem;
+        }
+        .rpt-ai-glow {
+            box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.35), 0 6px 18px rgba(25, 135, 84, 0.12) !important;
+            border-color: #198754 !important;
+        }
+        .rpt-stepper {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 1.25rem;
+        }
+        .rpt-step-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: var(--csp-radius-md, 10px);
+            border: 1px solid var(--csp-border, #e2e8f0);
+            background: #fff;
+            color: #475569;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .rpt-step-btn.active {
+            border-color: var(--csp-primary, #e26d38);
+            background: rgba(226, 109, 56, 0.08);
+            color: #0f172a;
+        }
+        .rpt-step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            background: #e2e8f0;
+            color: #334155;
+            flex-shrink: 0;
+        }
+        .rpt-step-btn.active .rpt-step-num { background: var(--csp-primary, #e26d38); color: #fff; }
+        .rpt-step-btn.done .rpt-step-num { background: #198754; color: #fff; }
+
+        .rpt-shuttle-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 14px;
+            align-items: stretch;
+        }
+        .rpt-shuttle-box {
+            background: #fff;
+            border: 1px solid var(--csp-border, #e2e8f0);
+            border-radius: var(--csp-radius-md, 12px);
+            padding: 14px;
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+        }
+        .rpt-shuttle-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 280px;
+            margin-top: 8px;
+        }
+        .rpt-shuttle-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .rpt-shuttle-item:hover {
+            background: #fff;
+            border-color: var(--csp-primary, #e26d38);
+        }
+        .rpt-shuttle-item.is-picked {
+            background: rgba(226, 109, 56, 0.1);
+            border-color: var(--csp-primary, #e26d38);
+        }
+        .rpt-shuttle-mid {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 8px;
+        }
+        .rpt-col-letter {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            background: #198754;
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .rpt-panel {
+            background: #fff;
+            border: 1px solid var(--csp-border, #e2e8f0);
+            border-radius: var(--csp-radius-md, 12px);
+            padding: 16px;
+            margin-bottom: 1rem;
+        }
+        .rpt-join-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            background: #f0fdf4;
+            border: 1px dashed #198754;
+            color: #14532d;
+            font-size: 0.875rem;
+            margin-top: 14px;
+        }
+        .rpt-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .rpt-pill-mint { background: rgba(25, 135, 84, 0.14); color: #146c43; }
+        .rpt-pill-blue { background: rgba(13, 110, 253, 0.12); color: #0a58ca; }
+        .rpt-pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            max-height: 220px;
+            overflow: auto;
+            margin: 0;
+        }
+        .rpt-toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 2000;
+            background: #1e293b;
+            color: #fff;
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        @media (max-width: 991.98px) {
+            .rpt-stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .rpt-shuttle-grid { grid-template-columns: 1fr; }
+            .rpt-shuttle-mid { flex-direction: row; }
+        }
+    </style>
+    <script>
+        $(function () {
+            new Vue({
+                el: "#report-builder-app",
+                data: {
+                    currentStep: 1,
+                    aiPrompt: "",
+                    aiAssisted: false,
+                    quickWishes: [
+                        "幫我查資訊部所有員工的工號、姓名和年齡，依年齡由大到小排序",
+                        "統計每個部門的員工人數與平均年齡",
+                        "列出所有女性員工的姓名、年齡與所屬部門"
+                    ],
+                    // 授權資料表目錄（業務中文名呈現，不要求懂實體 SQL）
+                    tableCatalog: [
+                        { key: "employee", label: "員工主檔", desc: "員工工號、姓名、性別、年齡與所屬部門", badge: "人事核心" },
+                        { key: "department", label: "部門組織表", desc: "部門代碼與部門名稱", badge: "組織架構" }
+                    ],
+                    fieldCatalog: [
+                        { key: "employee.number", table: "employee", label: "員工工號", type: "number" },
+                        { key: "employee.name", table: "employee", label: "員工姓名", type: "text" },
+                        { key: "employee.gender", table: "employee", label: "性別", type: "dict", options: ["男", "女"] },
+                        { key: "employee.age", table: "employee", label: "年齡", type: "number" },
+                        { key: "department.number", table: "department", label: "部門代碼", type: "number" },
+                        { key: "department.name", table: "department", label: "部門名稱", type: "dict", options: ["資訊部", "財務部", "法務部"] }
+                    ],
+                    // Step 1: 資料表穿梭框
+                    selectedTables: ["employee", "department"],
+                    pickedLeftTable: null,
+                    pickedRightTable: null,
+                    // Step 2: 欄位穿梭框與結構化 WHERE 條件
+                    selectedColumns: ["employee.number", "employee.name", "employee.gender", "employee.age", "department.name"],
+                    pickedLeftField: null,
+                    pickedRightField: null,
+                    filters: [],
+                    // Step 3: 分組統計與排序
+                    reportMode: "detail", // detail | summary
+                    groupByFields: ["department.name"],
+                    metrics: [
+                        { fieldKey: "employee.id", aggregation: "COUNT", alias: "員工人數" }
+                    ],
+                    sorts: [
+                        { fieldKey: "employee.age", direction: "DESC" }
+                    ],
+                    // Step 4: 預覽與匯出
+                    reportFileName: "20261209_企業分析報表",
+                    previewLimit: 20,
+                    isLoadingPreview: false,
+                    previewError: "",
+                    previewResult: null,
+                    // RPA Dialog
+                    rpaDialogVisible: false,
+                    rpaSchedule: "每週一 08:30",
+                    rpaWebhookUrl: "https://rpa.internal.corp/hooks/cornelius-report",
+                    toast: { visible: false, message: "" },
+                    toastTimer: null
+                },
+                computed: {
+                    availableTables: function () {
+                        var sel = this.selectedTables;
+                        return this.tableCatalog.filter(function (t) { return sel.indexOf(t.key) === -1; });
+                    },
+                    chosenTableObjects: function () {
+                        var self = this;
+                        return this.selectedTables.map(function (k) {
+                            return self.tableCatalog.filter(function (t) { return t.key === k; })[0];
+                        }).filter(Boolean);
+                    },
+                    availableFields: function () {
+                        var selTables = this.selectedTables;
+                        var selCols = this.selectedColumns;
+                        return this.fieldCatalog.filter(function (f) {
+                            return selTables.indexOf(f.table) !== -1 && selCols.indexOf(f.key) === -1;
+                        });
+                    },
+                    chosenFieldObjects: function () {
+                        var self = this;
+                        return this.selectedColumns.map(function (k) {
+                            return self.fieldCatalog.filter(function (f) { return f.key === k; })[0];
+                        }).filter(Boolean);
+                    },
+                    allActiveFields: function () {
+                        var selTables = this.selectedTables;
+                        return this.fieldCatalog.filter(function (f) { return selTables.indexOf(f.table) !== -1; });
+                    },
+                    metricFieldOptions: function () {
+                        var list = this.allActiveFields.slice();
+                        if (this.selectedTables.indexOf("employee") !== -1) {
+                            list.unshift({ key: "employee.id", table: "employee", label: "員工筆數 (ID)", type: "number" });
+                        }
+                        return list;
+                    },
+                    rpaAstJson: function () {
+                        return JSON.stringify(this.buildPreviewPayload(), null, 2);
+                    }
+                },
+                methods: {
+                    showToast: function (msg) {
+                        var self = this;
+                        this.toast = { visible: true, message: msg };
+                        if (this.toastTimer) clearTimeout(this.toastTimer);
+                        this.toastTimer = setTimeout(function () { self.toast.visible = false; }, 3200);
+                    },
+                    colLetter: function (idx) {
+                        return String.fromCharCode(65 + idx);
+                    },
+                    fieldMetaByKey: function (key) {
+                        for (var i = 0; i < this.fieldCatalog.length; i++) {
+                            if (this.fieldCatalog[i].key === key) return this.fieldCatalog[i];
+                        }
+                        return null;
+                    },
+                    // AI 填空秘書：依自然語言自動預填穿梭框、條件、聚合與排序
+                    applyAiAssist: function (promptText) {
+                        var text = (promptText || this.aiPrompt || "").trim();
+                        if (!text) {
+                            alert("請輸入您想查詢或產出的報表需求");
+                            return;
+                        }
+                        this.aiPrompt = text;
+                        this.aiAssisted = true;
+                        this.selectedTables = ["employee", "department"];
+                        this.filters = [];
+
+                        if (text.indexOf("統計") !== -1 || text.indexOf("人數") !== -1 || text.indexOf("平均") !== -1) {
+                            this.reportMode = "summary";
+                            this.groupByFields = ["department.name"];
+                            this.metrics = [
+                                { fieldKey: "employee.id", aggregation: "COUNT", alias: "員工人數" },
+                                { fieldKey: "employee.age", aggregation: "AVG", alias: "平均年齡" }
+                            ];
+                            this.sorts = [{ fieldKey: "department.name", direction: "ASC" }];
+                            this.reportFileName = "20261209_各部門人數與年齡統計表";
+                        } else {
+                            this.reportMode = "detail";
+                            this.selectedColumns = ["employee.number", "employee.name", "employee.gender", "employee.age", "department.name"];
+                            if (text.indexOf("資訊") !== -1) {
+                                this.filters.push({ fieldKey: "department.name", operator: "EQ", value: "資訊部" });
+                                this.reportFileName = "20261209_資訊部員工名單";
+                            } else if (text.indexOf("財務") !== -1) {
+                                this.filters.push({ fieldKey: "department.name", operator: "EQ", value: "財務部" });
+                                this.reportFileName = "20261209_財務部員工名單";
+                            } else if (text.indexOf("法務") !== -1) {
+                                this.filters.push({ fieldKey: "department.name", operator: "EQ", value: "法務部" });
+                                this.reportFileName = "20261209_法務部員工名單";
+                            }
+                            if (text.indexOf("女") !== -1) {
+                                this.filters.push({ fieldKey: "employee.gender", operator: "EQ", value: "女" });
+                                this.reportFileName = "20261209_女性員工名單";
+                            } else if (text.indexOf("男") !== -1) {
+                                this.filters.push({ fieldKey: "employee.gender", operator: "EQ", value: "男" });
+                            }
+                            if (text.indexOf("大到小") !== -1 || text.indexOf("降冪") !== -1) {
+                                this.sorts = [{ fieldKey: "employee.age", direction: "DESC" }];
+                            } else {
+                                this.sorts = [{ fieldKey: "employee.number", direction: "ASC" }];
+                            }
+                        }
+
+                        this.currentStep = 4;
+                        this.runPreview();
+                        this.showToast("AI 填空秘書已自動配置穿梭框與條件，並產生即時預覽（可回 Step 1~3 微調）");
+                    },
+                    // Step 1 穿梭框操作
+                    addTable: function (key) {
+                        var k = key || this.pickedLeftTable;
+                        if (k && this.selectedTables.indexOf(k) === -1) {
+                            this.selectedTables.push(k);
+                            this.pickedLeftTable = null;
+                        }
+                    },
+                    removeTable: function (key) {
+                        var k = key || this.pickedRightTable;
+                        if (!k) return;
+                        this.selectedTables = this.selectedTables.filter(function (t) { return t !== k; });
+                        this.selectedColumns = this.selectedColumns.filter(function (c) { return c.indexOf(k + ".") !== 0; });
+                        this.filters = this.filters.filter(function (f) { return f.fieldKey.indexOf(k + ".") !== 0; });
+                        this.pickedRightTable = null;
+                    },
+                    // Step 2 欄位穿梭框與排序
+                    addField: function (key) {
+                        var k = key || this.pickedLeftField;
+                        if (k && this.selectedColumns.indexOf(k) === -1) {
+                            this.selectedColumns.push(k);
+                            this.pickedLeftField = null;
+                        }
+                    },
+                    removeField: function (key) {
+                        var k = key || this.pickedRightField;
+                        if (!k) return;
+                        this.selectedColumns = this.selectedColumns.filter(function (c) { return c !== k; });
+                        this.pickedRightField = null;
+                    },
+                    moveField: function (idx, delta) {
+                        var target = idx + delta;
+                        if (target < 0 || target >= this.selectedColumns.length) return;
+                        var copy = this.selectedColumns.slice();
+                        var item = copy.splice(idx, 1)[0];
+                        copy.splice(target, 0, item);
+                        this.selectedColumns = copy;
+                    },
+                    addFilterRow: function () {
+                        var defaultKey = this.allActiveFields.length > 0 ? this.allActiveFields[0].key : "employee.name";
+                        this.filters.push({ fieldKey: defaultKey, operator: "EQ", value: "" });
+                    },
+                    removeFilterRow: function (idx) {
+                        this.filters.splice(idx, 1);
+                    },
+                    // Step 3 指標與排序
+                    addMetricRow: function () {
+                        this.metrics.push({ fieldKey: "employee.age", aggregation: "AVG", alias: "平均年齡" });
+                    },
+                    removeMetricRow: function (idx) {
+                        this.metrics.splice(idx, 1);
+                    },
+                    addSortRow: function () {
+                        var defaultKey = this.allActiveFields.length > 0 ? this.allActiveFields[0].key : "employee.number";
+                        this.sorts.push({ fieldKey: defaultKey, direction: "ASC" });
+                    },
+                    removeSortRow: function (idx) {
+                        this.sorts.splice(idx, 1);
+                    },
+                    // 組合結構化預覽 Payload
+                    buildPreviewPayload: function () {
+                        return {
+                            tables: this.selectedTables,
+                            columns: this.reportMode === "detail" ? this.selectedColumns : [],
+                            filters: this.filters.filter(function (f) { return f.value !== ""; }),
+                            groupBy: this.reportMode === "summary" ? this.groupByFields : [],
+                            metrics: this.reportMode === "summary" ? this.metrics : [],
+                            sorts: this.sorts,
+                            limit: Number(this.previewLimit || 20)
+                        };
+                    },
+                    goStep4AndPreview: function () {
+                        this.currentStep = 4;
+                        this.runPreview();
+                    },
+                    runPreview: function () {
+                        var self = this;
+                        this.isLoadingPreview = true;
+                        this.previewError = "";
+                        axios.post("/api/v1/reports/preview", this.buildPreviewPayload())
+                            .then(function (res) {
+                                var body = res.data;
+                                if (body && body.success && body.data) {
+                                    self.previewResult = body.data;
+                                } else {
+                                    self.previewResult = null;
+                                    self.previewError = (body && body.message) ? body.message : "報表預覽失敗";
+                                }
+                            })
+                            .catch(function (err) {
+                                self.previewResult = null;
+                                self.previewError = (err.response && err.response.data && err.response.data.message)
+                                    ? err.response.data.message
+                                    : "呼叫報表預覽 API 失敗";
+                            })
+                            .finally(function () {
+                                self.isLoadingPreview = false;
+                            });
+                    },
+                    downloadExcelCsv: function () {
+                        if (!this.previewResult || !this.previewResult.columns || this.previewResult.columns.length === 0) {
+                            alert("請先執行預覽取得報表資料");
+                            return;
+                        }
+                        var lines = [];
+                        var escapeCsv = function (val) {
+                            var s = String(val == null ? "" : val).replace(/"/g, '""');
+                            return '"' + s + '"';
+                        };
+                        lines.push(this.previewResult.columns.map(escapeCsv).join(","));
+                        (this.previewResult.rows || []).forEach(function (row) {
+                            lines.push(row.map(escapeCsv).join(","));
+                        });
+                        // 加入 UTF-8 BOM 確保中文在 Excel 開啟絕不亂碼
+                        var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+                        var link = document.createElement("a");
+                        link.href = URL.createObjectURL(blob);
+                        link.download = (this.reportFileName || "Cornelius_BI_Report") + ".csv";
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        this.showToast("已匯出報表檔案：" + link.download);
+                    },
+                    submitRpaSchedule: function () {
+                        this.rpaDialogVisible = false;
+                        this.showToast("已建立 RPA 自動化報表排程（" + this.rpaSchedule + "）");
+                    }
+                }
+            });
+        });
+    </script>
+</head>
+
+<body>
+<div id="report-builder-app">
+    <!-- 1. 頁首（複用 CorneliusUI .csp-page-header） -->
+    <div class="csp-page-header">
+        <div>
+            <h1 class="csp-page-title">
+                <i class="fa fa-bar-chart csp-text-primary" aria-hidden="true"></i>
+                智慧報表產生器
+                <span class="csp-badge-count">免寫 SQL · 穿梭框精靈</span>
+            </h1>
+            <p class="text-muted small mb-0 mt-1">
+                專為業務同仁設計：一句話讓 AI 幫您帶入條件，用穿梭框 3 秒微調確認，一鍵預覽與匯出報表
+            </p>
+        </div>
+    </div>
+
+    <!-- 2. 頂部全域 AI 填空秘書許願列 -->
+    <div class="rpt-ai-bar">
+        <div class="row g-2 align-items-center mb-2">
+            <div class="col-12 col-md-9">
+                <div class="csp-input-group">
+                    <i class="fa fa-magic csp-input-icon text-success"></i>
+                    <input type="text" class="csp-form-input" placeholder="說出您要的報表（例如：幫我查資訊部所有員工的工號、姓名和年齡）..." v-model="aiPrompt" @keyup.enter="applyAiAssist()" />
+                </div>
+            </div>
+            <div class="col-12 col-md-3">
+                <button type="button" class="csp-btn csp-btn-primary w-100" @click="applyAiAssist()">
+                    <i class="fa fa-magic"></i> AI 輔助帶入
+                </button>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small text-muted">快捷許願範例：</span>
+            <button v-for="w in quickWishes" :key="w" type="button" class="btn btn-sm btn-outline-success rounded-pill bg-white" @click="applyAiAssist(w)">
+                {{ w }}
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. 四步驟精靈導覽列 -->
+    <div class="rpt-stepper">
+        <button type="button" class="rpt-step-btn" :class="{ active: currentStep === 1, done: currentStep > 1 }" @click="currentStep = 1">
+            <span class="rpt-step-num">1</span>
+            <div>
+                <div class="fw-bold small">選擇業務資料表</div>
+                <div class="text-muted" style="font-size: 0.72rem;">穿梭框 + 自動關聯</div>
+            </div>
+        </button>
+        <button type="button" class="rpt-step-btn" :class="{ active: currentStep === 2, done: currentStep > 2 }" @click="currentStep = 2">
+            <span class="rpt-step-num">2</span>
+            <div>
+                <div class="fw-bold small">挑選欄位與條件</div>
+                <div class="text-muted" style="font-size: 0.72rem;">排欄序 + 篩選卡片</div>
+            </div>
+        </button>
+        <button type="button" class="rpt-step-btn" :class="{ active: currentStep === 3, done: currentStep > 3 }" @click="currentStep = 3">
+            <span class="rpt-step-num">3</span>
+            <div>
+                <div class="fw-bold small">分組統計與排序</div>
+                <div class="text-muted" style="font-size: 0.72rem;">明細 / 彙總切換</div>
+            </div>
+        </button>
+        <button type="button" class="rpt-step-btn" :class="{ active: currentStep === 4 }" @click="goStep4AndPreview">
+            <span class="rpt-step-num">4</span>
+            <div>
+                <div class="fw-bold small">預覽、匯出與排程</div>
+                <div class="text-muted" style="font-size: 0.72rem;">Excel 下載 / RPA</div>
+            </div>
+        </button>
+    </div>
+
+    <!-- ==================== STEP 1: 資料表穿梭選取 ==================== -->
+    <div v-if="currentStep === 1">
+        <div class="rpt-shuttle-grid">
+            <div class="rpt-shuttle-box">
+                <div class="fw-bold small text-secondary">可用授權業務表 ({{ availableTables.length }})</div>
+                <div class="rpt-shuttle-list">
+                    <div v-for="t in availableTables" :key="t.key"
+                         class="rpt-shuttle-item"
+                         :class="{ 'is-picked': pickedLeftTable === t.key }"
+                         @click="pickedLeftTable = t.key"
+                         @dblclick="addTable(t.key)">
+                        <div>
+                            <div class="fw-bold small text-dark">{{ t.label }}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">{{ t.desc }}</div>
+                        </div>
+                        <span class="rpt-pill rpt-pill-blue">{{ t.badge }}</span>
+                    </div>
+                    <div v-if="availableTables.length === 0" class="text-center text-muted small py-4">所有授權業務表皆已加入</div>
+                </div>
+            </div>
+
+            <div class="rpt-shuttle-mid">
+                <button type="button" class="csp-btn csp-btn-primary" @click="addTable()" :disabled="!pickedLeftTable">
+                    加入 <i class="fa fa-arrow-right"></i>
+                </button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="removeTable()" :disabled="!pickedRightTable">
+                    <i class="fa fa-arrow-left"></i> 移除
+                </button>
+            </div>
+
+            <div class="rpt-shuttle-box" :class="{ 'rpt-ai-glow': aiAssisted }">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small text-dark">已選報表資料表 ({{ chosenTableObjects.length }})</span>
+                    <span v-if="aiAssisted" class="rpt-pill rpt-pill-mint"><i class="fa fa-magic"></i> AI 已預選</span>
+                </div>
+                <div class="rpt-shuttle-list">
+                    <div v-for="t in chosenTableObjects" :key="t.key"
+                         class="rpt-shuttle-item"
+                         :class="{ 'is-picked': pickedRightTable === t.key }"
+                         @click="pickedRightTable = t.key"
+                         @dblclick="removeTable(t.key)">
+                        <div>
+                            <div class="fw-bold small text-dark">{{ t.label }}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">{{ t.desc }}</div>
+                        </div>
+                        <i class="fa fa-check-circle text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="rpt-join-bar" v-if="selectedTables.indexOf('employee') !== -1 && selectedTables.indexOf('department') !== -1">
+            <i class="fa fa-link"></i>
+            <strong>自動關聯預覽 (Join Topology)：</strong>
+            <span class="badge bg-success">員工主檔</span>
+            <span>──(所屬部門自動關聯)──▶</span>
+            <span class="badge bg-primary">部門組織表</span>
+            <span class="small text-muted ms-auto">系統已依地端安全語意模型自動連結，無須手寫 JOIN</span>
+        </div>
+
+        <div class="d-flex justify-content-end mt-3">
+            <button type="button" class="csp-btn csp-btn-primary" @click="currentStep = 2" :disabled="selectedTables.length === 0">
+                下一步：挑選欄位與篩選條件 <i class="fa fa-arrow-right ms-1"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== STEP 2: 欄位穿梭框排序 + WHERE 條件卡片 ==================== -->
+    <div v-if="currentStep === 2">
+        <div class="rpt-shuttle-grid mb-3">
+            <div class="rpt-shuttle-box">
+                <div class="fw-bold small text-secondary">可選欄位 ({{ availableFields.length }})</div>
+                <div class="rpt-shuttle-list">
+                    <div v-for="f in availableFields" :key="f.key"
+                         class="rpt-shuttle-item"
+                         :class="{ 'is-picked': pickedLeftField === f.key }"
+                         @click="pickedLeftField = f.key"
+                         @dblclick="addField(f.key)">
+                        <span class="fw-bold small text-dark">{{ f.label }}</span>
+                        <span class="text-muted" style="font-size: 0.74rem;">{{ f.table === 'employee' ? '員工主檔' : '部門組織表' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rpt-shuttle-mid">
+                <button type="button" class="csp-btn csp-btn-primary" @click="addField()" :disabled="!pickedLeftField">
+                    加入 <i class="fa fa-arrow-right"></i>
+                </button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="removeField()" :disabled="!pickedRightField">
+                    <i class="fa fa-arrow-left"></i> 移除
+                </button>
+            </div>
+
+            <div class="rpt-shuttle-box" :class="{ 'rpt-ai-glow': aiAssisted }">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small text-dark">已選輸出欄位 · Excel 欄序 ({{ chosenFieldObjects.length }})</span>
+                    <span v-if="aiAssisted" class="rpt-pill rpt-pill-mint"><i class="fa fa-magic"></i> AI 已預選</span>
+                </div>
+                <div class="rpt-shuttle-list">
+                    <div v-for="(f, idx) in chosenFieldObjects" :key="f.key"
+                         class="rpt-shuttle-item"
+                         :class="{ 'is-picked': pickedRightField === f.key }"
+                         @click="pickedRightField = f.key">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="rpt-col-letter">{{ colLetter(idx) }}</span>
+                            <span class="fw-bold small text-dark">{{ f.label }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-1" @click.stop>
+                            <button type="button" class="csp-btn-icon" title="上移" @click="moveField(idx, -1)" :disabled="idx === 0"><i class="fa fa-arrow-up"></i></button>
+                            <button type="button" class="csp-btn-icon" title="下移" @click="moveField(idx, 1)" :disabled="idx === chosenFieldObjects.length - 1"><i class="fa fa-arrow-down"></i></button>
+                            <button type="button" class="csp-btn-icon danger" title="移除" @click="removeField(f.key)"><i class="fa fa-times"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 結構化篩選條件卡片 -->
+        <div class="rpt-panel" :class="{ 'rpt-ai-glow': aiAssisted && filters.length > 0 }">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0"><i class="fa fa-filter csp-text-primary me-1"></i> 篩選條件（不需寫 WHERE）</h6>
+                <button type="button" class="csp-btn csp-btn-secondary btn-sm" @click="addFilterRow">
+                    <i class="fa fa-plus"></i> 新增篩選條件
+                </button>
+            </div>
+            <div v-if="filters.length === 0" class="text-muted small py-2">目前未設定篩選條件，將查詢全部資料。</div>
+            <div v-for="(flt, idx) in filters" :key="'flt-' + idx" class="row g-2 align-items-center mb-2">
+                <div class="col-12 col-md-4">
+                    <select class="csp-form-select" v-model="flt.fieldKey">
+                        <option v-for="f in allActiveFields" :key="f.key" :value="f.key">{{ f.label }}</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <select class="csp-form-select" v-model="flt.operator">
+                        <option value="EQ">等於 (=)</option>
+                        <option value="NEQ">不等於 (!=)</option>
+                        <option value="CONTAINS">包含文字</option>
+                        <option value="GTE">大於等於 (>=)</option>
+                        <option value="GT">大於 (&gt;)</option>
+                        <option value="LTE">小於等於 (&lt;=)</option>
+                        <option value="LT">小於 (&lt;)</option>
+                    </select>
+                </div>
+                <div class="col-5 col-md-4">
+                    <select v-if="fieldMetaByKey(flt.fieldKey) && fieldMetaByKey(flt.fieldKey).type === 'dict'" class="csp-form-select" v-model="flt.value">
+                        <option value="">請選擇...</option>
+                        <option v-for="opt in fieldMetaByKey(flt.fieldKey).options" :key="opt" :value="opt">{{ opt }}</option>
+                    </select>
+                    <input v-else type="text" class="csp-form-input" style="padding-left: 12px;" placeholder="輸入條件數值或文字..." v-model="flt.value" />
+                </div>
+                <div class="col-1 text-end">
+                    <button type="button" class="csp-btn-icon danger" title="移除條件" @click="removeFilterRow(idx)">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between">
+            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 1"><i class="fa fa-arrow-left"></i> 上一步</button>
+            <button type="button" class="csp-btn csp-btn-primary" @click="currentStep = 3">下一步：分組統計與排序 <i class="fa fa-arrow-right ms-1"></i></button>
+        </div>
+    </div>
+
+    <!-- ==================== STEP 3: 分組統計與排序 ==================== -->
+    <div v-if="currentStep === 3">
+        <div class="rpt-panel">
+            <h6 class="fw-bold mb-3"><i class="fa fa-calculator csp-text-primary me-1"></i> 報表模式</h6>
+            <div class="d-flex flex-wrap gap-3 mb-3">
+                <label class="d-flex align-items-center gap-2 fw-bold" style="cursor: pointer;">
+                    <input type="radio" value="detail" v-model="reportMode" /> 明細清單報表（逐筆列出已選欄位）
+                </label>
+                <label class="d-flex align-items-center gap-2 fw-bold" style="cursor: pointer;">
+                    <input type="radio" value="summary" v-model="reportMode" /> 分組彙總報表（Group By + 統計指標）
+                </label>
+            </div>
+
+            <div v-if="reportMode === 'summary'" class="border-top pt-3">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-secondary">分組維度（依哪些欄位分組）</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        <label v-for="f in allActiveFields" :key="'grp-' + f.key" class="small d-flex align-items-center gap-1" style="cursor: pointer;">
+                            <input type="checkbox" :value="f.key" v-model="groupByFields" /> {{ f.label }}
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label small fw-bold text-secondary mb-0">統計指標（人數 / 平均 / 總和 / 最大 / 最小）</label>
+                        <button type="button" class="csp-btn csp-btn-secondary btn-sm" @click="addMetricRow"><i class="fa fa-plus"></i> 新增指標</button>
+                    </div>
+                    <div v-for="(m, idx) in metrics" :key="'m-' + idx" class="row g-2 align-items-center mb-2">
+                        <div class="col-4">
+                            <select class="csp-form-select" v-model="m.aggregation">
+                                <option value="COUNT">筆數 (COUNT)</option>
+                                <option value="AVG">平均值 (AVG)</option>
+                                <option value="SUM">加總 (SUM)</option>
+                                <option value="MAX">最大值 (MAX)</option>
+                                <option value="MIN">最小值 (MIN)</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <select class="csp-form-select" v-model="m.fieldKey">
+                                <option v-for="f in metricFieldOptions" :key="f.key" :value="f.key">{{ f.label }}</option>
+                            </select>
+                        </div>
+                        <div class="col-3">
+                            <input type="text" class="csp-form-input" style="padding-left: 12px;" placeholder="報表欄名" v-model="m.alias" />
+                        </div>
+                        <div class="col-1 text-end">
+                            <button type="button" class="csp-btn-icon danger" @click="removeMetricRow(idx)"><i class="fa fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="rpt-panel">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0"><i class="fa fa-sort-amount-desc csp-text-primary me-1"></i> 排序方式</h6>
+                <button type="button" class="csp-btn csp-btn-secondary btn-sm" @click="addSortRow"><i class="fa fa-plus"></i> 新增排序</button>
+            </div>
+            <div v-for="(s, idx) in sorts" :key="'sort-' + idx" class="row g-2 align-items-center mb-2">
+                <div class="col-7">
+                    <select class="csp-form-select" v-model="s.fieldKey">
+                        <option v-for="f in allActiveFields" :key="f.key" :value="f.key">{{ f.label }}</option>
+                    </select>
+                </div>
+                <div class="col-4">
+                    <select class="csp-form-select" v-model="s.direction">
+                        <option value="ASC">由小到大 (升冪)</option>
+                        <option value="DESC">由大到小 (降冪)</option>
+                    </select>
+                </div>
+                <div class="col-1 text-end">
+                    <button type="button" class="csp-btn-icon danger" @click="removeSortRow(idx)"><i class="fa fa-trash"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between">
+            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 2"><i class="fa fa-arrow-left"></i> 上一步</button>
+            <button type="button" class="csp-btn csp-btn-primary" @click="goStep4AndPreview">下一步：即時預覽與匯出 <i class="fa fa-play ms-1"></i></button>
+        </div>
+    </div>
+
+    <!-- ==================== STEP 4: 即時預覽、下載與 RPA 拋轉 ==================== -->
+    <div v-if="currentStep === 4">
+        <div class="rpt-panel">
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-12 col-md-5">
+                    <label class="form-label small fw-bold text-secondary">報表檔案名稱</label>
+                    <div class="csp-input-group">
+                        <i class="fa fa-file-excel-o csp-input-icon text-success"></i>
+                        <input type="text" class="csp-form-input" v-model="reportFileName" />
+                    </div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold text-secondary">預覽筆數上限</label>
+                    <select class="csp-form-select" v-model.number="previewLimit" @change="runPreview">
+                        <option :value="10">前 10 筆</option>
+                        <option :value="20">前 20 筆</option>
+                        <option :value="50">前 50 筆</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-5 d-flex flex-wrap justify-content-md-end gap-2">
+                    <button type="button" class="csp-btn csp-btn-secondary" @click="runPreview" :disabled="isLoadingPreview">
+                        <i class="fa" :class="isLoadingPreview ? 'fa-spinner fa-spin' : 'fa-refresh'"></i> 重新整理
+                    </button>
+                    <button type="button" class="csp-btn csp-btn-primary" @click="downloadExcelCsv" :disabled="!previewResult">
+                        <i class="fa fa-download"></i> 下載 Excel (.csv)
+                    </button>
+                    <button type="button" class="csp-btn csp-btn-secondary" @click="rpaDialogVisible = true">
+                        <i class="fa fa-cogs"></i> RPA 排程拋轉
+                    </button>
+                </div>
+            </div>
+
+            <div v-if="previewError" class="alert alert-danger py-2 px-3 small">{{ previewError }}</div>
+
+            <div v-if="previewResult">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="rpt-pill rpt-pill-mint"><i class="fa fa-shield"></i> {{ previewResult.compiledSummary }}</span>
+                    <span class="rpt-pill rpt-pill-blue">共 {{ previewResult.rowCount }} 筆 · {{ previewResult.executionTimeMs }} ms</span>
+                </div>
+                <div class="table-responsive border rounded">
+                    <table class="table table-hover table-sm align-middle mb-0 bg-white">
+                        <thead class="table-light">
+                            <tr>
+                                <th v-for="(col, cIdx) in previewResult.columns" :key="col" class="small text-secondary py-2 px-3">
+                                    <span class="badge bg-light text-dark border me-1">{{ colLetter(cIdx) }}</span>{{ col }}
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(row, rIdx) in previewResult.rows" :key="rIdx">
+                                <td v-for="(cell, cIdx) in row" :key="cIdx" class="small py-2 px-3">{{ cell }}</td>
+                            </tr>
+                            <tr v-if="!previewResult.rows || previewResult.rows.length === 0">
+                                <td :colspan="previewResult.columns.length" class="text-center text-muted py-4 small">查無符合條件的報表資料</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-start">
+            <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 3"><i class="fa fa-arrow-left"></i> 返回調整分組與排序</button>
+        </div>
+    </div>
+
+    <!-- ==================== RPA 排程拋轉 Dialog（表單類：禁止點背景誤關） ==================== -->
+    <div class="csp-dialog-overlay" :class="{ active: rpaDialogVisible }">
+        <div class="csp-dialog-modal" style="max-width: 580px;">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title">
+                    <i class="fa fa-cogs csp-text-primary"></i> 建立 RPA 自動化排程拋轉
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="rpaDialogVisible = false" aria-label="關閉">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-secondary">排程執行頻率</label>
+                    <select class="csp-form-select" v-model="rpaSchedule">
+                        <option value="每日 08:00">每日 08:00</option>
+                        <option value="每週一 08:30">每週一 08:30</option>
+                        <option value="每月 1 日 09:00">每月 1 日 09:00</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-secondary">RPA Webhook 接收端點</label>
+                    <div class="csp-input-group">
+                        <i class="fa fa-link csp-input-icon"></i>
+                        <input type="text" class="csp-form-input" v-model="rpaWebhookUrl" />
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label small fw-bold text-secondary">確定性報表範本（純 JSON AST，零手寫 SQL）</label>
+                    <pre class="rpt-pre">{{ rpaAstJson }}</pre>
+                </div>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="rpaDialogVisible = false">取消</button>
+                <button type="button" class="csp-btn csp-btn-primary" @click="submitRpaSchedule">
+                    <i class="fa fa-check"></i> 儲存排程範本
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="toast.visible" class="rpt-toast">
+        <i class="fa fa-check-circle text-success"></i>
+        <span>{{ toast.message }}</span>
+    </div>
+</div>
+</body>
+</html>
+
