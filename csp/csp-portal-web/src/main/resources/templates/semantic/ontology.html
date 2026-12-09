@@ -2,7 +2,7 @@
 <html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
 
 <head>
-    <title>企業知識萃取 · Ontology &amp; Word Embedding · HRAIS</title>
+    <title>領域語意辭典 (Ontology) · HR@IS</title>
     <style>
         /* 僅補充 CorneliusUI (style.css) 尚未提供之 Embedding 空間畫布與距離表元件 */
         .ont-card {
@@ -449,12 +449,26 @@
 
 <body>
 <div id="ontology-embedding-app">
+    <!-- 設定頂部切換頁籤（做法 B：資料源與欄位定義 / 領域語意辭典 Ontology） -->
+    <ul class="nav nav-tabs mt-3 mb-4">
+        <li class="nav-item">
+            <a class="nav-link text-secondary" href="/manage/semantic/workbench">
+                <i class="fa-solid fa-database me-1"></i>資料源與欄位定義
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active fw-semibold" aria-current="page" href="/manage/semantic/ontology">
+                <i class="fa-solid fa-diagram-project me-1"></i>領域語意辭典 (Ontology)
+            </a>
+        </li>
+    </ul>
+
     <!-- 1. 頁面標題列（複用 CorneliusUI .csp-page-header） -->
     <div class="csp-page-header">
         <div>
             <h1 class="csp-page-title">
                 <i class="fa fa-share-alt csp-text-primary" aria-hidden="true"></i>
-                企業知識萃取
+                領域語意辭典 (Ontology)
                 <span class="csp-badge-count">{{ visibleTokens.length }} 個 Token</span>
             </h1>
             <p class="text-muted small mb-0 mt-1">

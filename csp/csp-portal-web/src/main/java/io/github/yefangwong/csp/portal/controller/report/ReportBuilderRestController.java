@@ -51,7 +51,7 @@ import java.util.Set;
  */
 @RestController
 @RequestMapping("/api/v1/reports")
-@Tag(name = "Report Management API", description = "HRAIS 報表管理確定性查詢 API")
+@Tag(name = "Report Management API", description = "HR@IS 報表管理確定性查詢 API")
 public class ReportBuilderRestController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ReportBuilderRestController.class);

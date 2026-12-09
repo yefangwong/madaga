@@ -35,7 +35,7 @@
     <!-- End Google Tag Manager -->
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>HRAIS</title>
+    <title>HR@IS</title>
     <!-- LiveReload 自動熱重載腳本 (Safari / Chrome 免安裝擴充通用) -->
     <script src="http://localhost:35729/livereload.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.0/dist/jquery.min.js" crossorigin="anonymous"></script>
@@ -102,7 +102,7 @@
                 var linkPath = $(this).attr('href');
 
                 // Check if the link's path matches the current URL path
-                if (linkPath === currentPath) {
+                if (linkPath === currentPath || (currentPath === '/manage/semantic/ontology' && linkPath === '/manage/semantic/workbench')) {
                     $(this).addClass('active'); // Add a class that marks the link as active
                     $(this).parents('.collapse').each(function () {
                         $(this).addClass('show');
@@ -121,7 +121,7 @@
             style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
     <header class="navbar navbar-dark sticky-top bg-dark flex-md-nowrap p-0 shadow">
-        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-0 px-md-3" href="/dashboard/index">HRAIS</a>
+        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-0 px-md-3" href="/dashboard/index">HR@IS</a>
         <button class="navbar-toggler d-md-none collapsed" type="button" data-bs-toggle="collapse"
             data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false"
             aria-label="Toggle navigation">
@@ -219,8 +219,9 @@
                                 <ul class="nav flex-column ps-3">
                                     <li class="nav-item">
                                         <a class="nav-link py-1 d-flex justify-content-between align-items-center collapsed"
-                                            data-bs-toggle="collapse" data-bs-target="#computeSubmenu" href="#computeSubmenu"
-                                            role="button" aria-expanded="false" aria-controls="computeSubmenu">
+                                            data-bs-toggle="collapse" data-bs-target="#computeSubmenu"
+                                            href="#computeSubmenu" role="button" aria-expanded="false"
+                                            aria-controls="computeSubmenu">
                                             <span>
                                                 <span data-feather="cpu"></span>
                                                 算力管理

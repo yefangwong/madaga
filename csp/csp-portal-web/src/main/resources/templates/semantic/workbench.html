@@ -2,7 +2,7 @@
 <html lang="zh_TW" xmlns:th="https://www.thymeleaf.org">
 
 <head>
-    <title>語意萃取工作台 · HRAIS</title>
+    <title>資料源與欄位定義 · HR@IS</title>
     <style>
         /* 僅補充 CorneliusUI (style.css) 尚未提供之工作台專屬元件 */
         .sem-stepper {
@@ -603,16 +603,30 @@
 
 <body>
 <div id="semantic-workbench-app">
+    <!-- 設定頂部切換頁籤（做法 B：資料源與欄位定義 / 領域語意辭典 Ontology） -->
+    <ul class="nav nav-tabs mt-3 mb-4">
+        <li class="nav-item">
+            <a class="nav-link active fw-semibold" aria-current="page" href="/manage/semantic/workbench">
+                <i class="fa-solid fa-database me-1"></i>資料源與欄位定義
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-secondary" href="/manage/semantic/ontology">
+                <i class="fa-solid fa-diagram-project me-1"></i>領域語意辭典 (Ontology)
+            </a>
+        </li>
+    </ul>
+
     <!-- 1. 頁面標題列（複用 CorneliusUI .csp-page-header） -->
     <div class="csp-page-header">
         <div>
             <h1 class="csp-page-title">
                 <i class="fa fa-database csp-text-primary" aria-hidden="true"></i>
-                企業語意萃取工作台
+                資料源與欄位定義
                 <span class="csp-badge-count">Zero-ERD-Leakage</span>
             </h1>
             <p class="text-muted small mb-0 mt-1">
-                Dual-Layer MDL 地端萃取 ➔ 脫敏 Logical MDL 上雲推理 ➔ 脫敏反查 ➔ NLP2SQL Compiler 展開 Physical MDL ➔ LLM-SQL-Guard 終檢
+                Dual-Layer MDL 地端定義 ➔ 脫敏 Logical MDL 上雲推理 ➔ 脫敏反查 ➔ NLP2SQL Compiler 展開 Physical MDL ➔ LLM-SQL-Guard 終檢
             </p>
         </div>
         <button v-if="currentStep === 1" type="button" class="csp-fab-add" @click="openAddDsDialog">
