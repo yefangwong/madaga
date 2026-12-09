@@ -158,6 +158,49 @@
             overflow: auto;
             margin: 0;
         }
+        .rpt-excel-sheet {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .rpt-excel-toolbar {
+            background: #146c43;
+            color: #fff;
+            padding: 8px 14px;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .rpt-excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+        .rpt-excel-table th,
+        .rpt-excel-table td {
+            border: 1px solid #e2e8f0;
+            padding: 6px 10px;
+        }
+        .rpt-excel-table thead th {
+            background: #f1f5f9;
+            color: #334155;
+            font-weight: 700;
+            text-align: center;
+        }
+        .rpt-excel-row-num {
+            background: #f8fafc;
+            color: #64748b;
+            text-align: center;
+            width: 38px;
+            font-weight: 600;
+        }
+        .rpt-excel-header-row td {
+            background: #ecfdf5;
+            color: #065f46;
+            font-weight: 700;
+        }
         .rpt-toast {
             position: fixed;
             right: 24px;
@@ -229,7 +272,9 @@
                     isLoadingPreview: false,
                     previewError: "",
                     previewResult: null,
-                    // RPA Dialog
+                    // Excel 預覽確認與 RPA Dialog
+                    excelPreviewDialogVisible: false,
+                    clientApprovedReport: false,
                     rpaDialogVisible: false,
                     rpaSchedule: "每週一 08:30",
                     rpaWebhookUrl: "https://rpa.internal.corp/hooks/cornelius-report",
@@ -350,12 +395,28 @@
                             this.pickedLeftTable = null;
                         }
                     },
+                    addAllTables: function () {
+                        var self = this;
+                        this.tableCatalog.forEach(function (t) {
+                            if (self.selectedTables.indexOf(t.key) === -1) {
+                                self.selectedTables.push(t.key);
+                            }
+                        });
+                        this.pickedLeftTable = null;
+                    },
                     removeTable: function (key) {
                         var k = key || this.pickedRightTable;
                         if (!k) return;
                         this.selectedTables = this.selectedTables.filter(function (t) { return t !== k; });
                         this.selectedColumns = this.selectedColumns.filter(function (c) { return c.indexOf(k + ".") !== 0; });
                         this.filters = this.filters.filter(function (f) { return f.fieldKey.indexOf(k + ".") !== 0; });
+                        this.pickedRightTable = null;
+                    },
+                    removeAllTables: function () {
+                        this.selectedTables = [];
+                        this.selectedColumns = [];
+                        this.filters = [];
+                        this.groupByFields = [];
                         this.pickedRightTable = null;
                     },
                     // Step 2 欄位穿梭框與排序
@@ -366,10 +427,23 @@
                             this.pickedLeftField = null;
                         }
                     },
+                    addAllFields: function () {
+                        var self = this;
+                        this.availableFields.forEach(function (f) {
+                            if (self.selectedColumns.indexOf(f.key) === -1) {
+                                self.selectedColumns.push(f.key);
+                            }
+                        });
+                        this.pickedLeftField = null;
+                    },
                     removeField: function (key) {
                         var k = key || this.pickedRightField;
                         if (!k) return;
                         this.selectedColumns = this.selectedColumns.filter(function (c) { return c !== k; });
+                        this.pickedRightField = null;
+                    },
+                    removeAllFields: function () {
+                        this.selectedColumns = [];
                         this.pickedRightField = null;
                     },
                     moveField: function (idx, delta) {
@@ -440,6 +514,30 @@
                             .finally(function () {
                                 self.isLoadingPreview = false;
                             });
+                    },
+                    openExcelPreviewDialog: function () {
+                        if (!this.previewResult || !this.previewResult.columns || this.previewResult.columns.length === 0) {
+                            alert("請先執行預覽取得報表資料");
+                            return;
+                        }
+                        this.clientApprovedReport = false;
+                        this.excelPreviewDialogVisible = true;
+                    },
+                    approveAndDownloadExcel: function () {
+                        if (!this.clientApprovedReport) {
+                            alert("請先勾選同意採用此報表預覽結果");
+                            return;
+                        }
+                        this.excelPreviewDialogVisible = false;
+                        this.downloadExcelCsv();
+                    },
+                    approveAndOpenRpa: function () {
+                        if (!this.clientApprovedReport) {
+                            alert("請先勾選同意採用此報表預覽結果");
+                            return;
+                        }
+                        this.excelPreviewDialogVisible = false;
+                        this.rpaDialogVisible = true;
                     },
                     downloadExcelCsv: function () {
                         if (!this.previewResult || !this.previewResult.columns || this.previewResult.columns.length === 0) {
@@ -568,11 +666,17 @@
             </div>
 
             <div class="rpt-shuttle-mid">
+                <button type="button" class="csp-btn csp-btn-primary" @click="addAllTables" :disabled="availableTables.length === 0">
+                    全部加入 <i class="fa fa-angle-double-right"></i>
+                </button>
                 <button type="button" class="csp-btn csp-btn-primary" @click="addTable()" :disabled="!pickedLeftTable">
                     加入 <i class="fa fa-arrow-right"></i>
                 </button>
                 <button type="button" class="csp-btn csp-btn-secondary" @click="removeTable()" :disabled="!pickedRightTable">
                     <i class="fa fa-arrow-left"></i> 移除
+                </button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="removeAllTables" :disabled="selectedTables.length === 0">
+                    <i class="fa fa-angle-double-left"></i> 全部移除
                 </button>
             </div>
 
@@ -631,11 +735,17 @@
             </div>
 
             <div class="rpt-shuttle-mid">
+                <button type="button" class="csp-btn csp-btn-primary" @click="addAllFields" :disabled="availableFields.length === 0">
+                    全部加入 <i class="fa fa-angle-double-right"></i>
+                </button>
                 <button type="button" class="csp-btn csp-btn-primary" @click="addField()" :disabled="!pickedLeftField">
                     加入 <i class="fa fa-arrow-right"></i>
                 </button>
                 <button type="button" class="csp-btn csp-btn-secondary" @click="removeField()" :disabled="!pickedRightField">
                     <i class="fa fa-arrow-left"></i> 移除
+                </button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="removeAllFields" :disabled="selectedColumns.length === 0">
+                    <i class="fa fa-angle-double-left"></i> 全部移除
                 </button>
             </div>
 
@@ -815,11 +925,8 @@
                     <button type="button" class="csp-btn csp-btn-secondary" @click="runPreview" :disabled="isLoadingPreview">
                         <i class="fa" :class="isLoadingPreview ? 'fa-spinner fa-spin' : 'fa-refresh'"></i> 重新整理
                     </button>
-                    <button type="button" class="csp-btn csp-btn-primary" @click="downloadExcelCsv" :disabled="!previewResult">
-                        <i class="fa fa-download"></i> 下載 Excel (.csv)
-                    </button>
-                    <button type="button" class="csp-btn csp-btn-secondary" @click="rpaDialogVisible = true">
-                        <i class="fa fa-cogs"></i> RPA 排程拋轉
+                    <button type="button" class="csp-btn csp-btn-primary" @click="openExcelPreviewDialog" :disabled="!previewResult">
+                        <i class="fa fa-file-excel-o"></i> Excel 預覽與採用確認
                     </button>
                 </div>
             </div>
@@ -855,6 +962,68 @@
 
         <div class="d-flex justify-content-start">
             <button type="button" class="csp-btn csp-btn-secondary" @click="currentStep = 3"><i class="fa fa-arrow-left"></i> 返回調整分組與排序</button>
+        </div>
+    </div>
+
+    <!-- ==================== Excel 試算表預覽與採用確認 Dialog（禁止點背景誤關） ==================== -->
+    <div class="csp-dialog-overlay" :class="{ active: excelPreviewDialogVisible }">
+        <div class="csp-dialog-modal" style="max-width: 760px;">
+            <div class="csp-dialog-header">
+                <h3 class="csp-dialog-title">
+                    <i class="fa fa-file-excel-o text-success"></i> Excel 報表預覽與採用確認
+                </h3>
+                <button type="button" class="csp-dialog-close" @click="excelPreviewDialogVisible = false" aria-label="關閉">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="csp-dialog-body" v-if="previewResult">
+                <div class="rpt-excel-sheet mb-3">
+                    <div class="rpt-excel-toolbar">
+                        <span><i class="fa fa-table me-1"></i> {{ reportFileName }}.csv · Sheet1</span>
+                        <span>共 {{ previewResult.rowCount }} 筆 × {{ previewResult.columns.length }} 欄</span>
+                    </div>
+                    <div class="table-responsive" style="max-height: 280px;">
+                        <table class="rpt-excel-table">
+                            <thead>
+                                <tr>
+                                    <th class="rpt-excel-row-num"></th>
+                                    <th v-for="(col, cIdx) in previewResult.columns" :key="'xl-h-' + cIdx">{{ colLetter(cIdx) }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="rpt-excel-header-row">
+                                    <td class="rpt-excel-row-num">1</td>
+                                    <td v-for="(col, cIdx) in previewResult.columns" :key="'xl-c-' + cIdx">{{ col }}</td>
+                                </tr>
+                                <tr v-for="(row, rIdx) in previewResult.rows" :key="'xl-r-' + rIdx">
+                                    <td class="rpt-excel-row-num">{{ rIdx + 2 }}</td>
+                                    <td v-for="(cell, cIdx) in row" :key="'xl-v-' + cIdx">{{ cell }}</td>
+                                </tr>
+                                <tr v-if="!previewResult.rows || previewResult.rows.length === 0">
+                                    <td class="rpt-excel-row-num">2</td>
+                                    <td :colspan="previewResult.columns.length" class="text-center text-muted py-3">無符合條件的資料列</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <label class="d-flex align-items-center gap-2 p-3 bg-light rounded border mb-0" style="cursor: pointer;">
+                    <input type="checkbox" v-model="clientApprovedReport" />
+                    <span class="small fw-bold text-dark">
+                        我已檢視上述 Excel 報表預覽欄位、筆數與內容無誤，同意採用此報表進行下載或拋轉 RPA
+                    </span>
+                </label>
+            </div>
+            <div class="csp-dialog-footer">
+                <button type="button" class="csp-btn csp-btn-secondary" @click="excelPreviewDialogVisible = false">返回微調</button>
+                <button type="button" class="csp-btn csp-btn-secondary" @click="approveAndOpenRpa" :disabled="!clientApprovedReport">
+                    <i class="fa fa-cogs"></i> 同意並拋轉 RPA
+                </button>
+                <button type="button" class="csp-btn csp-btn-primary" @click="approveAndDownloadExcel" :disabled="!clientApprovedReport">
+                    <i class="fa fa-download"></i> 同意並下載 Excel
+                </button>
+            </div>
         </div>
     </div>
 

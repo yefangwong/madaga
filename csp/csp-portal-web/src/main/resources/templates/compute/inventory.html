@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>AI 算力資源盤點 - Cornelius BI</title>
+</head>
+
+<body>
+<div th:fragment="content">
+    <div id="computeInventoryApp" v-cloak>
+        <!-- 頁面標題區（複用 CorneliusUI .csp-page-header） -->
+        <div class="csp-page-header">
+            <div class="csp-page-title">
+                <h2><i class="fa-solid fa-microchip me-2"></i>AI 算力資源盤點</h2>
+                <span class="csp-badge-count">共 {{ summary.totalCount }} 個節點</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size: 0.78rem;">
+                    Community Edition
+                </span>
+            </div>
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                <button class="csp-btn"
+                        :class="aiComputeEnabled ? 'csp-btn-primary' : 'csp-btn-secondary'"
+                        @click="toggleMasterSwitch" :disabled="togglingMaster"
+                        title="Default Zero-AI / Opt-in Mode：筆電預設關閉，僅於手動開啟時啟用 AI 算力">
+                    <i class="fa-solid me-1" :class="aiComputeEnabled ? 'fa-toggle-on' : 'fa-toggle-off'"></i>
+                    AI 總開關：{{ aiComputeEnabled ? '● ON 已手動啟用' : '○ OFF 預設零算力' }}
+                </button>
+                <button class="csp-btn csp-btn-secondary" @click="probeAll"
+                        :disabled="probingAll || !aiComputeEnabled"
+                        :title="aiComputeEnabled ? '執行全量健康探測' : '零 AI 算力模式 (OFF) 下停用探測'">
+                    <i class="fa-solid fa-heart-pulse me-1" :class="{ 'fa-beat': probingAll }"></i>
+                    {{ probingAll ? '全量探測中...' : '全量健康探測' }}
+                </button>
+                <button class="csp-fab-add" @click="openCreateDialog">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>新增算力節點</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Default Zero-AI 狀態提示橫幅 -->
+        <div v-if="!aiComputeEnabled" class="alert alert-secondary py-2 px-3 mb-3 d-flex justify-content-between align-items-center">
+            <span>
+                <i class="fa-solid fa-shield-halved me-2"></i>
+                <strong>預設零 AI 算力模式（Default Zero-AI / Opt-in Mode）</strong>：目前主力路由為 <code>NONE</code>，系統與 <code>NLP2SQLCompiler</code> 不會自動載入本地模型或呼叫外部 LLM API；請點擊右上角「AI 總開關」手動啟用。
+            </span>
+        </div>
+
+        <!-- 4 張 KPI 摘要卡片 -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">總算力節點數</div>
+                        <div class="fs-3 fw-bold text-dark">{{ summary.totalCount }}</div>
+                        <div class="small text-muted mt-1">地端 / 雲端 / 邊緣</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 4px solid #16a34a !important;">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">健康在線 (OK)</div>
+                        <div class="fs-3 fw-bold text-success">{{ summary.healthyCount }}</div>
+                        <div class="small text-muted mt-1">可正常提供推理服務</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 4px solid #d97706 !important;">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">高延遲警示 (DEGRADED)</div>
+                        <div class="fs-3 fw-bold text-warning">{{ summary.degradedCount }}</div>
+                        <div class="small text-muted mt-1">TTFT > 1200ms</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; border-left: 4px solid #dc2626 !important;">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">熔斷異常 (CIRCUIT_OPEN)</div>
+                        <div class="fs-3 fw-bold text-danger">{{ summary.circuitOpenCount }}</div>
+                        <div class="small text-muted mt-1">建議檢查連線或切換路由</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 搜尋與篩選列（複用 CorneliusUI .csp-search-panel） -->
+        <div class="csp-search-panel">
+            <div class="csp-input-group" style="flex: 2;">
+                <i class="fa-solid fa-magnifying-glass csp-input-icon"></i>
+                <input type="text" class="csp-form-input" v-model="filters.keyword"
+                       placeholder="搜尋節點名稱、模型或端點 URL..." @keyup.enter="loadNodes">
+            </div>
+            <div style="min-width: 170px;">
+                <select class="csp-form-select" v-model="filters.nodeType" @change="loadNodes">
+                    <option value="ALL">全部類型</option>
+                    <option value="ON_PREM">地端 (ON_PREM)</option>
+                    <option value="CLOUD">雲端 (CLOUD)</option>
+                    <option value="EDGE">邊緣 (EDGE)</option>
+                </select>
+            </div>
+            <div style="min-width: 170px;">
+                <select class="csp-form-select" v-model="filters.status" @change="loadNodes">
+                    <option value="ALL">全部狀態</option>
+                    <option value="STANDBY">待機不載入 (STANDBY)</option>
+                    <option value="OK">健康 (OK)</option>
+                    <option value="DEGRADED">高延遲 (DEGRADED)</option>
+                    <option value="CIRCUIT_OPEN">熔斷 (CIRCUIT_OPEN)</option>
+                    <option value="DISABLED">已停用 (DISABLED)</option>
+                </select>
+            </div>
+            <button class="csp-btn csp-btn-primary" @click="loadNodes">
+                <i class="fa-solid fa-filter me-1"></i>篩選
+            </button>
+        </div>
+
+        <!-- 提示訊息 -->
+        <div v-if="toast.message" class="alert py-2 px-3 mb-3 d-flex justify-content-between align-items-center"
+             :class="toast.type === 'error' ? 'alert-danger' : 'alert-success'">
+            <span>{{ toast.message }}</span>
+            <button type="button" class="btn-close btn-sm" @click="toast.message = ''"></button>
+        </div>
+
+        <!-- 算力節點清單 -->
+        <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>節點名稱 / 角色</th>
+                        <th>類型 / 供應器</th>
+                        <th>模型 / 端點</th>
+                        <th>狀態</th>
+                        <th>延遲</th>
+                        <th>最後探測</th>
+                        <th class="text-end">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr v-if="loading">
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <i class="fa-solid fa-spinner fa-spin me-2"></i>載入算力節點中...
+                        </td>
+                    </tr>
+                    <tr v-else-if="nodes.length === 0">
+                        <td colspan="7" class="text-center py-4 text-muted">查無符合條件的算力節點</td>
+                    </tr>
+                    <tr v-for="node in nodes" :key="node.id">
+                        <td>
+                            <div class="fw-semibold text-dark">{{ node.nodeName }}</div>
+                            <div class="d-flex gap-1 mt-1">
+                                <span v-if="node.isPrimary" class="badge bg-primary">主力 (Primary)</span>
+                                <span v-if="node.isFallback" class="badge bg-info text-dark">備援 (Fallback)</span>
+                                <span v-if="node.hasApiKey" class="badge bg-light text-secondary border">
+                                    <i class="fa-solid fa-lock me-1"></i>API Key 已加密
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary-subtle text-dark border me-1">{{ node.nodeType }}</span>
+                            <div class="small text-muted mt-1">{{ node.providerType }}</div>
+                        </td>
+                        <td>
+                            <div class="fw-medium">{{ node.modelName }}</div>
+                            <div class="small text-muted text-truncate" style="max-width: 240px;" :title="node.endpointUrl">
+                                {{ node.endpointUrl }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge" :class="statusBadgeClass(node.status)">{{ node.status }}</span>
+                        </td>
+                        <td>
+                            <span v-if="node.latencyMs != null">{{ node.latencyMs }} ms</span>
+                            <span v-else class="text-muted">--</span>
+                        </td>
+                        <td class="small text-muted">{{ node.lastProbedAt || '尚未探測' }}</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <button class="csp-btn-icon"
+                                        :title="aiComputeEnabled ? '即時健康探測' : '請先開啟 AI 總開關'"
+                                        @click="probeOne(node)" :disabled="probingId === node.id || !aiComputeEnabled">
+                                    <i class="fa-solid fa-stethoscope" :class="{ 'fa-spin': probingId === node.id }"></i>
+                                </button>
+                                <button class="csp-btn-icon" title="編輯節點" @click="openEditDialog(node)">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button class="csp-btn-icon" :title="node.enabled ? '停用節點' : '啟用節點'"
+                                        @click="toggleEnable(node)">
+                                    <i class="fa-solid" :class="node.enabled ? 'fa-toggle-on text-success' : 'fa-toggle-off text-muted'"></i>
+                                </button>
+                                <button class="csp-btn-icon text-danger" title="刪除節點" @click="openDeleteDialog(node)">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 新增／編輯算力節點 Dialog（表單編輯類：嚴禁點背景遮罩誤關） -->
+        <div v-if="formDialog.visible" class="csp-dialog-overlay">
+            <div class="csp-dialog-modal" style="max-width: 560px; width: 95%;" @click.stop>
+                <div class="csp-dialog-header">
+                    <h4 class="csp-dialog-title">
+                        {{ formDialog.isEdit ? '編輯算力節點' : '新增算力節點' }}
+                    </h4>
+                    <button class="csp-dialog-close" @click="closeFormDialog">&times;</button>
+                </div>
+                <div class="csp-dialog-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">節點名稱 *</label>
+                            <input type="text" class="csp-form-input" v-model="formDialog.form.nodeName"
+                                   placeholder="例如 local-mac-ollama">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">部署類型 *</label>
+                            <select class="csp-form-select" v-model="formDialog.form.nodeType">
+                                <option value="ON_PREM">地端 (ON_PREM)</option>
+                                <option value="CLOUD">雲端 (CLOUD)</option>
+                                <option value="EDGE">邊緣 (EDGE)</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">供應器類型 *</label>
+                            <select class="csp-form-select" v-model="formDialog.form.providerType">
+                                <option value="OLLAMA">Ollama</option>
+                                <option value="OPENAI_COMPATIBLE">OpenAI-Compatible</option>
+                                <option value="VLLM">vLLM</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">端點 URL *</label>
+                            <input type="text" class="csp-form-input" v-model="formDialog.form.endpointUrl"
+                                   placeholder="http://127.0.0.1:11434">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">模型名稱 *</label>
+                            <input type="text" class="csp-form-input" v-model="formDialog.form.modelName"
+                                   placeholder="qwen2.5:7b 或 gpt-4o-mini">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">
+                                API Key（選填，將透過 EncryptUtil 加密儲存）
+                            </label>
+                            <input type="password" class="csp-form-input" v-model="formDialog.form.apiKey"
+                                   :placeholder="formDialog.isEdit ? '留空表示維持既有金鑰不變' : '地端 Ollama 可留空'">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">備註</label>
+                            <input type="text" class="csp-form-input" v-model="formDialog.form.remark"
+                                   placeholder="節點用途說明">
+                        </div>
+                    </div>
+                </div>
+                <div class="csp-dialog-footer">
+                    <button class="csp-btn csp-btn-secondary" @click="closeFormDialog">取消</button>
+                    <button class="csp-btn csp-btn-primary" @click="submitForm" :disabled="saving">
+                        {{ saving ? '儲存中...' : '確認儲存' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 刪除確認 Dialog（純確認類：允許點擊背景關閉） -->
+        <div v-if="deleteDialog.visible" class="csp-dialog-overlay" @click="deleteDialog.visible = false">
+            <div class="csp-dialog-modal" style="max-width: 420px; width: 92%;" @click.stop>
+                <div class="csp-dialog-header">
+                    <h4 class="csp-dialog-title">確認刪除算力節點</h4>
+                    <button class="csp-dialog-close" @click="deleteDialog.visible = false">&times;</button>
+                </div>
+                <div class="csp-dialog-body">
+                    確定要移除算力節點 <strong>{{ deleteDialog.node ? deleteDialog.node.nodeName : '' }}</strong> 嗎？此操作無法復原。
+                </div>
+                <div class="csp-dialog-footer">
+                    <button class="csp-btn csp-btn-secondary" @click="deleteDialog.visible = false">取消</button>
+                    <button class="csp-btn csp-btn-danger" @click="confirmDelete">確認刪除</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#computeInventoryApp',
+            data: {
+                loading: false,
+                saving: false,
+                togglingMaster: false,
+                probingAll: false,
+                probingId: null,
+                aiComputeEnabled: false,
+                summary: { totalCount: 0, healthyCount: 0, degradedCount: 0, circuitOpenCount: 0 },
+                nodes: [],
+                filters: { nodeType: 'ALL', status: 'ALL', keyword: '' },
+                toast: { type: 'success', message: '' },
+                formDialog: {
+                    visible: false,
+                    isEdit: false,
+                    form: {
+                        id: null, nodeName: '', nodeType: 'ON_PREM', providerType: 'OLLAMA',
+                        endpointUrl: '', modelName: '', apiKey: '', enabled: true, remark: ''
+                    }
+                },
+                deleteDialog: { visible: false, node: null }
+            },
+            mounted: function () {
+                this.loadNodes();
+            },
+            methods: {
+                showToast: function (type, message) {
+                    this.toast.type = type;
+                    this.toast.message = message;
+                },
+                statusBadgeClass: function (status) {
+                    if (status === 'OK') return 'bg-success';
+                    if (status === 'DEGRADED') return 'bg-warning text-dark';
+                    if (status === 'CIRCUIT_OPEN') return 'bg-danger';
+                    if (status === 'STANDBY') return 'bg-light text-dark border';
+                    return 'bg-secondary';
+                },
+                toggleMasterSwitch: function () {
+                    var self = this;
+                    var next = !self.aiComputeEnabled;
+                    self.togglingMaster = true;
+                    axios.patch('/api/v1/compute/master-switch', null, { params: { enabled: next } })
+                        .then(function (res) {
+                            if (res.data && res.data.success) {
+                                self.aiComputeEnabled = next;
+                                self.showToast('success', next
+                                    ? '已手動開啟 AI 算力總開關（Opt-in Mode ON）'
+                                    : '已關閉 AI 算力總開關，恢復預設零 AI 算力模式 (NONE)');
+                                self.loadNodes();
+                            } else {
+                                self.showToast('error', (res.data && res.data.message) || '切換失敗');
+                            }
+                        })
+                        .finally(function () {
+                            self.togglingMaster = false;
+                        });
+                },
+                loadNodes: function () {
+                    var self = this;
+                    self.loading = true;
+                    axios.get('/api/v1/compute/nodes', { params: self.filters })
+                        .then(function (res) {
+                            var body = res.data;
+                            if (body && body.success && body.data) {
+                                self.aiComputeEnabled = !!body.data.aiComputeEnabled;
+                                self.summary.totalCount = body.data.totalCount || 0;
+                                self.summary.healthyCount = body.data.healthyCount || 0;
+                                self.summary.degradedCount = body.data.degradedCount || 0;
+                                self.summary.circuitOpenCount = body.data.circuitOpenCount || 0;
+                                self.nodes = body.data.nodes || [];
+                            } else {
+                                self.showToast('error', (body && body.message) || '載入算力節點失敗');
+                            }
+                        })
+                        .catch(function () {
+                            self.showToast('error', '無法連線至算力資源 API');
+                        })
+                        .finally(function () {
+                            self.loading = false;
+                        });
+                },
+                openCreateDialog: function () {
+                    this.formDialog.isEdit = false;
+                    this.formDialog.form = {
+                        id: null, nodeName: '', nodeType: 'ON_PREM', providerType: 'OLLAMA',
+                        endpointUrl: 'http://127.0.0.1:11434', modelName: '', apiKey: '', enabled: true, remark: ''
+                    };
+                    this.formDialog.visible = true;
+                },
+                openEditDialog: function (node) {
+                    this.formDialog.isEdit = true;
+                    this.formDialog.form = {
+                        id: node.id,
+                        nodeName: node.nodeName,
+                        nodeType: node.nodeType,
+                        providerType: node.providerType,
+                        endpointUrl: node.endpointUrl,
+                        modelName: node.modelName,
+                        apiKey: '',
+                        enabled: node.enabled,
+                        remark: node.remark || ''
+                    };
+                    this.formDialog.visible = true;
+                },
+                closeFormDialog: function () {
+                    this.formDialog.visible = false;
+                },
+                submitForm: function () {
+                    var self = this;
+                    self.saving = true;
+                    var req = self.formDialog.isEdit
+                        ? axios.put('/api/v1/compute/nodes/' + self.formDialog.form.id, self.formDialog.form)
+                        : axios.post('/api/v1/compute/nodes', self.formDialog.form);
+                    req.then(function (res) {
+                        var body = res.data;
+                        if (body && body.success) {
+                            self.formDialog.visible = false;
+                            self.showToast('success', self.formDialog.isEdit ? '已更新算力節點設定' : '已新增算力節點');
+                            self.loadNodes();
+                        } else {
+                            self.showToast('error', (body && body.message) || '儲存失敗');
+                        }
+                    }).catch(function () {
+                        self.showToast('error', '儲存請求發生錯誤');
+                    }).finally(function () {
+                        self.saving = false;
+                    });
+                },
+                toggleEnable: function (node) {
+                    var self = this;
+                    var next = !node.enabled;
+                    axios.patch('/api/v1/compute/nodes/' + node.id + '/enabled', null, { params: { enabled: next } })
+                        .then(function (res) {
+                            if (res.data && res.data.success) {
+                                self.showToast('success', '已' + (next ? '啟用' : '停用') + '節點 ' + node.nodeName);
+                                self.loadNodes();
+                            }
+                        });
+                },
+                openDeleteDialog: function (node) {
+                    this.deleteDialog.node = node;
+                    this.deleteDialog.visible = true;
+                },
+                confirmDelete: function () {
+                    var self = this;
+                    var target = self.deleteDialog.node;
+                    if (!target) return;
+                    axios.delete('/api/v1/compute/nodes/' + target.id)
+                        .then(function (res) {
+                            self.deleteDialog.visible = false;
+                            if (res.data && res.data.success) {
+                                self.showToast('success', '已刪除節點 ' + target.nodeName);
+                                self.loadNodes();
+                            } else {
+                                self.showToast('error', (res.data && res.data.message) || '刪除失敗');
+                            }
+                        });
+                },
+                probeOne: function (node) {
+                    var self = this;
+                    self.probingId = node.id;
+                    axios.post('/api/v1/compute/nodes/' + node.id + '/probe')
+                        .then(function (res) {
+                            if (res.data && res.data.success && res.data.data && res.data.data.length) {
+                                var p = res.data.data[0];
+                                self.showToast(p.reachable ? 'success' : 'error',
+                                    node.nodeName + ' 探測完成：' + p.status + ' (' + p.latencyMs + 'ms) - ' + p.message);
+                                self.loadNodes();
+                            }
+                        })
+                        .finally(function () {
+                            self.probingId = null;
+                        });
+                },
+                probeAll: function () {
+                    var self = this;
+                    self.probingAll = true;
+                    axios.post('/api/v1/compute/nodes/probe-all')
+                        .then(function (res) {
+                            if (res.data && res.data.success) {
+                                self.showToast('success', '全量健康探測完成，共探測 ' + (res.data.data ? res.data.data.length : 0) + ' 個節點');
+                                self.loadNodes();
+                            }
+                        })
+                        .finally(function () {
+                            self.probingAll = false;
+                        });
+                }
+            }
+        });
+    </script>
+</div>
+</body>
+
+</html>
