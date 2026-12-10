@@ -628,5 +628,7 @@ csp/csp-portal-web/src/main/resources/mail.properties
 # Frontend dependencies
 node_modules/
 .vite/
+# Node/npm runtime downloaded by frontend-maven-plugin
+**/frontend/node/
 
 
