@@ -121,7 +121,7 @@
                 // Check if the link's path matches the current URL path
                 if (linkPath === currentPath || (currentPath === '/manage/semantic/ontology' && linkPath === '/manage/semantic/workbench')) {
                     $(this).addClass('active'); // Add a class that marks the link as active
-                    $(this).parents('.collapse').each(function () {
+                    $(this).parents('.collapse').not('#sidebarMenu').each(function () {
                         $(this).addClass('show');
                         var toggleTrigger = $('[data-bs-target="#' + $(this).attr('id') + '"]');
                         toggleTrigger.attr('aria-expanded', 'true').removeClass('collapsed');
@@ -349,7 +349,6 @@
                                 Integrations
                             </a>
                         </li>-->
-                    </ul>
 
                     <!--<h6
                         class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">

@@ -143,6 +143,7 @@ body {
   #sidebarMenu.sidebar {
     position: fixed !important;
     top: 52px !important;
+    bottom: auto !important;
     left: 0 !important;
     right: 0 !important;
     width: 100% !important;
