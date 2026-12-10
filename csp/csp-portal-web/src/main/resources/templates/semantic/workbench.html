@@ -331,9 +331,34 @@
                     isSqlModifiedByHuman: function () {
                         if (!this.inferenceResult) return false;
                         return (this.editableSql || "").trim() !== (this.inferenceResult.rehydratedSql || "").trim();
+                    },
+                    isSqliteForm: function () {
+                        return this.dsForm.dbType === "SQLite";
                     }
                 },
                 methods: {
+                    onDbTypeChange: function () {
+                        var defaultPorts = {
+                            "MySQL": "3306",
+                            "PostgreSQL": "5432",
+                            "Oracle": "1521",
+                            "SQL Server": "1433"
+                        };
+                        if (this.dsForm.dbType === "SQLite") {
+                            this.dsForm.host = "local";
+                            this.dsForm.port = "-";
+                            this.dsForm.username = "";
+                            this.dsForm.password = "";
+                        } else {
+                            if (!this.dsForm.host || this.dsForm.host === "local") {
+                                this.dsForm.host = "localhost";
+                            }
+                            var p = (this.dsForm.port || "").trim();
+                            if (!p || p === "-" || p === "3306" || p === "5432" || p === "1521" || p === "1433") {
+                                this.dsForm.port = defaultPorts[this.dsForm.dbType] || "";
+                            }
+                        }
+                    },
                     showToast: function (message, endpoint) {
                         var self = this;
                         this.toast = { visible: true, message: message, endpoint: endpoint };
@@ -391,22 +416,36 @@
                         this.dialogVisible = false;
                     },
                     submitDsForm: function () {
-                        if (!this.dsForm.name || !this.dsForm.database || !this.dsForm.username) {
-                            alert("請完整填寫資料源名稱、資料庫名稱與帳號");
+                        var isSqlite = this.dsForm.dbType === "SQLite";
+                        var nameVal = (this.dsForm.name || "").trim();
+                        var dbVal = (this.dsForm.database || "").trim();
+                        var userVal = (this.dsForm.username || "").trim();
+                        if (isSqlite) {
+                            if (!nameVal || !dbVal) {
+                                alert(this.$t("Please enter both Data Source Name and SQLite File Path.", "請完整填寫資料源名稱與 SQLite 伺服器檔案路徑"));
+                                return;
+                            }
+                        } else if (!nameVal || !dbVal || !userVal) {
+                            alert(this.$t("Please enter Data Source Name, Database / Schema, and Username.", "請完整填寫資料源名稱、資料庫名稱與帳號"));
                             return;
                         }
+                        var normalizedHost = isSqlite ? "local" : (this.dsForm.host || "").trim();
+                        var normalizedPort = isSqlite ? "-" : (this.dsForm.port || "").trim();
+                        var normalizedUser = isSqlite ? "" : userVal;
                         if (this.dialogType === "add") {
                             var maxId = this.datasources.reduce(function (m, d) { return Math.max(m, d.id); }, 0);
                             var newDs = {
                                 id: maxId + 1,
-                                name: this.dsForm.name.trim(),
+                                name: nameVal,
                                 dbType: this.dsForm.dbType,
-                                host: this.dsForm.host.trim(),
-                                port: this.dsForm.port.trim(),
-                                database: this.dsForm.database.trim(),
-                                username: this.dsForm.username.trim(),
+                                host: normalizedHost,
+                                port: normalizedPort,
+                                database: dbVal,
+                                username: normalizedUser,
                                 status: "connected",
-                                lastTested: "建立時已加密並驗證",
+                                lastTested: isSqlite
+                                    ? this.$t("Local file verified", "本機檔案路徑已驗證")
+                                    : this.$t("Encrypted & verified on create", "建立時已加密並驗證"),
                                 tables: [
                                     {
                                         name: "biz_transaction",
@@ -426,21 +465,26 @@
                             this.activeDatasourceId = newDs.id;
                             this.extractLocalSemantics(false);
                             this.closeDialog();
-                            this.showToast("已建立資料源（密碼經 EncryptUtil 加密）", "POST /api/v1/semantic/datasources");
+                            this.showToast(
+                                isSqlite
+                                    ? this.$t("SQLite data source added (" + dbVal + ")", "已建立 SQLite 資料源（" + dbVal + "）")
+                                    : this.$t("Data source created (password encrypted via EncryptUtil)", "已建立資料源（密碼經 EncryptUtil 加密）"),
+                                "POST /api/v1/semantic/datasources"
+                            );
                         } else {
                             for (var i = 0; i < this.datasources.length; i++) {
                                 if (this.datasources[i].id === this.dsForm.id) {
-                                    this.datasources[i].name = this.dsForm.name.trim();
+                                    this.datasources[i].name = nameVal;
                                     this.datasources[i].dbType = this.dsForm.dbType;
-                                    this.datasources[i].host = this.dsForm.host.trim();
-                                    this.datasources[i].port = this.dsForm.port.trim();
-                                    this.datasources[i].database = this.dsForm.database.trim();
-                                    this.datasources[i].username = this.dsForm.username.trim();
+                                    this.datasources[i].host = normalizedHost;
+                                    this.datasources[i].port = normalizedPort;
+                                    this.datasources[i].database = dbVal;
+                                    this.datasources[i].username = normalizedUser;
                                     break;
                                 }
                             }
                             this.closeDialog();
-                            this.showToast("已更新資料源設定", "PUT /api/v1/semantic/datasources/" + this.dsForm.id);
+                            this.showToast(this.$t("Data source updated", "已更新資料源設定"), "PUT /api/v1/semantic/datasources/" + this.dsForm.id);
                         }
                     },
                     confirmDeleteDs: function () {
@@ -686,8 +730,10 @@
                     </div>
                     <div class="csp-dept-name">{{ ds.name }}</div>
                     <div class="csp-dept-meta flex-column align-items-start gap-1">
-                        <span><i class="fa fa-link me-1"></i>{{ ds.host }}:{{ ds.port }} / {{ ds.database }}</span>
-                        <span><i class="fa fa-user-secret me-1"></i>{{ $t('User: ', '帳號：') }}{{ ds.username }} ({{ $t('password encrypted', '密碼已加密') }})</span>
+                        <span v-if="ds.dbType === 'SQLite'"><i class="fa fa-folder-open-o me-1"></i>{{ $t('File: ', '檔案路徑：') }}{{ ds.database }}</span>
+                        <span v-else><i class="fa fa-link me-1"></i>{{ ds.host }}:{{ ds.port }} / {{ ds.database }}</span>
+                        <span v-if="ds.dbType === 'SQLite'"><i class="fa fa-hdd-o me-1"></i>{{ $t('Embedded local file (no credentials required)', '伺服器本機嵌入式檔案（免帳密）') }}</span>
+                        <span v-else><i class="fa fa-user-secret me-1"></i>{{ $t('User: ', '帳號：') }}{{ ds.username }} ({{ $t('password encrypted', '密碼已加密') }})</span>
                         <span><i class="fa fa-table me-1"></i>{{ $t(ds.tables.length + ' scannable tables', '可掃描資料表：' + ds.tables.length + ' 張') }} · {{ ds.lastTested }}</span>
                     </div>
                 </div>
@@ -998,7 +1044,7 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="form-label text-secondary fw-bold small">{{ $t('Database Engine', '資料庫引擎') }}</label>
-                        <select class="csp-form-select" v-model="dsForm.dbType">
+                        <select class="csp-form-select" v-model="dsForm.dbType" @change="onDbTypeChange">
                             <option value="MySQL">MySQL</option>
                             <option value="PostgreSQL">PostgreSQL</option>
                             <option value="SQLite">SQLite</option>
@@ -1006,14 +1052,14 @@
                             <option value="SQL Server">SQL Server</option>
                         </select>
                     </div>
-                    <div class="col-8">
+                    <div class="col-8" v-if="!isSqliteForm">
                         <label class="form-label text-secondary fw-bold small">{{ $t('Host', '主機位置 (Host)') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-server csp-input-icon"></i>
                             <input type="text" class="csp-form-input" placeholder="127.0.0.1" v-model="dsForm.host" />
                         </div>
                     </div>
-                    <div class="col-4">
+                    <div class="col-4" v-if="!isSqliteForm">
                         <label class="form-label text-secondary fw-bold small">{{ $t('Port', '連接埠 (Port)') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-plug csp-input-icon"></i>
@@ -1021,20 +1067,27 @@
                         </div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label text-secondary fw-bold small">{{ $t('Database / Schema', '資料庫名稱 / Schema') }}</label>
+                        <label class="form-label text-secondary fw-bold small">
+                            {{ isSqliteForm ? $t('SQLite File Path (On Server)', 'SQLite 伺服器檔案路徑') : $t('Database / Schema', '資料庫名稱 / Schema') }}
+                        </label>
                         <div class="csp-input-group">
-                            <i class="fa fa-database csp-input-icon"></i>
-                            <input type="text" class="csp-form-input" :placeholder="$t('e.g. csp_prod_ro', '例如：csp_prod_ro')" v-model="dsForm.database" />
+                            <i class="fa csp-input-icon" :class="isSqliteForm ? 'fa-folder-open-o' : 'fa-database'"></i>
+                            <input type="text" class="csp-form-input"
+                                   :placeholder="isSqliteForm ? $t('e.g. /data/cornelius.sqlite or dhf.sqlite', '例如：/data/cornelius.sqlite 或 dhf.sqlite') : $t('e.g. csp_prod_ro', '例如：csp_prod_ro')"
+                                   v-model="dsForm.database" />
+                        </div>
+                        <div v-if="isSqliteForm" class="form-text text-muted small mt-1">
+                            <i class="fa fa-info-circle me-1"></i>{{ $t('SQLite is an embedded file database on the server — no host, port, or credentials needed (jdbc:sqlite:/path/to/file.sqlite).', 'SQLite 為伺服器本機檔案型資料庫，不需填寫主機、連接埠與帳號密碼（對應 jdbc:sqlite:/path/to/file.sqlite）。') }}
                         </div>
                     </div>
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-md-6" v-if="!isSqliteForm">
                         <label class="form-label text-secondary fw-bold small">{{ $t('Read-Only Username', '唯讀帳號') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-user csp-input-icon"></i>
                             <input type="text" class="csp-form-input" :placeholder="$t('SELECT-only user recommended', '建議使用 SELECT 唯讀帳號')" v-model="dsForm.username" />
                         </div>
                     </div>
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-md-6" v-if="!isSqliteForm">
                         <label class="form-label text-secondary fw-bold small">{{ $t('Password (Encrypted via EncryptUtil)', '連線密碼（EncryptUtil 加密儲存）') }}</label>
                         <div class="csp-input-group">
                             <i class="fa fa-key csp-input-icon"></i>
