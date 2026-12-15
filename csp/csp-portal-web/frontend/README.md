@@ -1,18 +1,19 @@
 # 🎨 Cornelius UI Developer 手冊 (Frontend Playground)
 
-> **位置**：`csp/csp-portal-web/frontend/`  
-> **線上手冊網址**：啟動後造訪 [`http://localhost:5173/`](http://localhost:5173/)  
+> **線上元件庫手冊（免啟動 `npm`）**：👉 **[https://yefangwong.github.io/cornelius-ui/](https://yefangwong.github.io/cornelius-ui/)**  
+> **Vue 3 遷移實戰 Demo**：👉 **[https://yefangwong.github.io/cornelius-ui-vue3-demo/](https://yefangwong.github.io/cornelius-ui-vue3-demo/)**  
+> **架構定位（ADR-0010）**：`CorneliusUI` 開源本體與線上元件庫已獨立至 `yefangwong/cornelius-ui`（原 `yefangwong/gt`）；本目錄專注於產出 `cornelius-ui.css` 與 `cornelius-ui.js` 供 Spring Boot / Thymeleaf 使用。  
 > **完整開發文檔**：請參閱 [CORNELIUS_UI_DEVELOPER_MANUAL.md](file:///Users/yefangwong/Documents/GitHub.nosync/madaga/csp/CORNELIUS_UI_DEVELOPER_MANUAL.md)
 
 ---
 
-## 🚀 快速啟動 UI Developer 手冊
+## 🚀 本機即時調校（僅開發修改 `src/cornelius-ui/` 時使用）
 
 ```bash
 # 1. 安裝相依套件
 npm install
 
-# 2. 啟動手冊即時調校伺服器
+# 2. 啟動手冊即時調校伺服器 (可選)
 npm run dev
 ```
 
